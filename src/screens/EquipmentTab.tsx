@@ -78,17 +78,7 @@ function Weapons({ ch }: { ch: Character }) {
           {a.feature && <span className="s-feat-text"><b>{a.feature.name}:</b> {a.feature.text}</span>}
           {a.feature && w && <EquipmentControls ch={ch} item={w.id} feature={a.feature} />}
           {!w && !a.unarmed && <span className="s-feat-text">I Am the Weapon: a trait of your choice, Melee, d8+d6 using your Proficiency. +1 Evasion while you have no other active weapons.</span>}
-          {a.unarmed && (
-            <>
-              <span className="s-feat-text">No weapon equipped: you fight with your fists. Strength or Finesse (the GM’s choice), Proficiency d4 physical damage.</span>
-              <span className="ctl-row" role="group" aria-label="Unarmed attack trait">
-                {(['strength', 'finesse'] as const).map((t) => (
-                  <button key={t} className={`s-mini ${a.trait === t ? 'solid' : ''}`} aria-pressed={a.trait === t}
-                    onClick={() => updateCharacter(ch.id, (c) => ({ ...c, picks: { ...c.picks, unarmedTrait: t } }))}>{cap(t)}</button>
-                ))}
-              </span>
-            </>
-          )}
+          {a.unarmed && <span className="s-feat-text">No weapon equipped: an unarmed attack, using your Strength or Finesse, whichever is higher.</span>}
           <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {vs && (
               <button className={`s-mini ${ws?.versatile ? 'solid' : ''}`} aria-pressed={!!ws?.versatile}

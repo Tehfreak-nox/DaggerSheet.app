@@ -201,7 +201,8 @@ describe('unarmed and reminders', () => {
     const a = attackProfile(g, 'primary')!;
     expect(a).toMatchObject({ name: 'Unarmed', unarmed: true, range: 'melee', damageType: 'phy' });
     expect(a.dice).toEqual([{ count: derive(g).proficiency, sides: 4 }]);
-    expect(attackProfile({ ...g, picks: { ...g.picks, unarmedTrait: 'finesse' } }, 'primary')!.trait).toBe('finesse');
+    const t = derive(g).traits;
+    expect(a.trait).toBe(t.strength >= t.finesse ? 'strength' : 'finesse');
     expect(attackProfile(g, 'secondary')).toBeNull();
     // A Brawler keeps Brawler's Strike; a Warrior adds Combat Training (+level).
     expect(attackProfile({ ...make('brawler', 'juggernaut'), primary: undefined, secondary: undefined }, 'primary')!.name).toBe('Brawler’s Strike');

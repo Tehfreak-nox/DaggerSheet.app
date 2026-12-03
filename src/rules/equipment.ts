@@ -79,7 +79,7 @@ export function attackProfile(ch: Character, slot: 'primary' | 'secondary'): Att
   }
   // No weapon in either hand: an unarmed attack. SRD: Strength or Finesse (GM's choice), Proficiency d4 physical damage.
   if (slot === 'primary' && !ch.primary && !ch.secondary && !d.brawlersStrike) {
-    const trait: TraitId = ch.picks.unarmedTrait ?? (d.traits.strength >= d.traits.finesse ? 'strength' : 'finesse');
+    const trait: TraitId = d.traits.strength >= d.traits.finesse ? 'strength' : 'finesse';
     let bonus = d.ignoresBurden ? ch.level : 0; // Combat Training: + level to physical damage
     for (const m of d.modifiers) if (m.stat === 'damage' && !m.condition) bonus += m.value;
     const attackModifiers = d.modifiers.filter((m) => m.stat === 'attack' && !m.condition && (m.appliesTo === 'all' || m.appliesTo === undefined)).map((m) => ({ label: m.source, value: m.value }));
