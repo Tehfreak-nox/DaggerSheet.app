@@ -67,6 +67,8 @@ export interface PermanentPicks {
   vitality?: ('stress' | 'hitPoint' | 'thresholds')[];
   /** Master of the Craft: +2 to two Experiences or +3 to one (Experience indexes). */
   masterOfTheCraft?: { experiences: number[] };
+  /** Honing Relic: the Experience it raises (index). */
+  honingRelic?: number;
   /** Wizard "Strange Patterns": the chosen number (1–12). */
   strangePatterns?: number;
   /** Brawler Combo Die size (d4, raised by level advancements). */

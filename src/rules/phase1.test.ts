@@ -278,6 +278,14 @@ describe('items', () => {
     expect(derive(setActive(g, 'item:major-stride-potion', true)).traits.agility).toBe(derive(g).traits.agility + 1);
   });
 
+  it('Honing Relic: +1 to the chosen Experience, nothing until chosen', () => {
+    const g = carry(make('guardian', 'stalwart'), 'honing-relic');
+    const base = derive(g).experiences.map((e) => e.value);
+    expect(derive(g).experiences.map((e) => e.value)).toEqual(base);
+    const picked = derive({ ...g, picks: { ...g.picks, honingRelic: 1 } }).experiences.map((e) => e.value);
+    expect(picked).toEqual([base[0], base[1] + 1]);
+  });
+
   it('every ITEM_USE id is a real loot item', () => {
     for (const id of Object.keys(ITEM_USE)) expect(lootById.get(id), id).toBeTruthy();
   });

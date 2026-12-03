@@ -319,6 +319,7 @@ function Items({ ch }: { ch: Character }) {
               <span className="s-feat-name" style={{ fontSize: 19 }}>{name}</span>
               {loot && <span className="s-muted" style={{ fontSize: 15 }}>{loot.text}</span>}
               {loot && !consumable && <EquipmentControls ch={ch} item={`item-${loot.id}`} feature={{ name, text: loot.text }} />}
+              {loot?.id === 'honing-relic' && <HoningPick ch={ch} />}
               {consumable && choices && (
                 <span className="ctl-row">
                   {choices.map((c) => <button key={c.label} className="s-mini solid" onClick={() => useItem(ch.id, i, c.use)}>{c.label}</button>)}
@@ -351,4 +352,27 @@ function SlayerDice({ ch }: { ch: Character }) {
   const pool = controlsFor(e.text).find((c) => c.kind === 'dicePool');
   if (!pool || pool.kind !== 'dicePool') return null;
   return <DicePool ch={ch} c={pool} poolKey={`pool:${e.key}`} />;
+}
+
+/** Honing Relic: pick the Experience once; the cog changes it later. */
+function HoningPick({ ch }: { ch: Character }) {
+  const [open, setOpen] = useState(false);
+  const i = ch.picks.honingRelic;
+  const chosen = i !== undefined && i < ch.experiences.length;
+  const set = (k: number) => { updateCharacter(ch.id, (c) => ({ ...c, picks: { ...c.picks, honingRelic: k } })); setOpen(false); };
+  if (chosen && !open) {
+    return (
+      <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <span className="s-label" style={{ fontSize: 14 }}>+1 {ch.experiences[i!].name}</span>
+        <button className="s-icon s-press" aria-label="Change the Experience" onClick={() => setOpen(true)}><Icon d={ICONS.cog} size={18} /></button>
+      </span>
+    );
+  }
+  return (
+    <span className="ctl-row" role="group" aria-label="Experience for Honing Relic">
+      {ch.experiences.map((e, k) => (
+        <button key={k} className={`s-mini ${i === k ? 'solid' : ''}`} style={{ textTransform: 'none', letterSpacing: 0 }} onClick={() => set(k)}>{e.name}</button>
+      ))}
+    </span>
+  );
 }

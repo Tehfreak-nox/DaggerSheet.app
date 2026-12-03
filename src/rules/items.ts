@@ -94,10 +94,11 @@ export function itemModifiers(ch: Character): Modifier[] {
   return out;
 }
 
-/** Honing Relic: +1 to the first Experience (the SRD lets you choose; see FLAGS.md). */
+/** Honing Relic: "+1 bonus to an Experience of your choice" (chosen on the item; nothing until chosen). */
 export function honingRelicExperience(ch: Character): number | null {
   const relic = ch.items.find((x) => RELIC_TRAITS[x.id] || ['honing-relic', 'communion-relic', 'augurs-relic'].includes(x.id));
-  return relic?.id === 'honing-relic' && ch.experiences.length ? 0 : null;
+  const i = ch.picks.honingRelic;
+  return relic?.id === 'honing-relic' && i !== undefined && i < ch.experiences.length ? i : null;
 }
 
 /** A gem attached to your primary weapon: attack with that trait instead. */
