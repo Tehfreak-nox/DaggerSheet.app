@@ -54,6 +54,8 @@ export type RollView =
   | {
     kind: 'action'; title: string; sub?: string; result: DualityResult; effects: string[];
     charId: string; trait?: string; attack: boolean; reaction: boolean;
+    /** The weapon slot this attack used (Follow-Up works only after a primary-weapon hit). */
+    weaponSlot?: 'primary' | 'secondary'; meleeWeapon?: boolean;
     /** An Experience was used on this roll. */
     experience: boolean;
     /** Hope gained / Stress cleared by this roll's outcome, undone if a reroll changes it. */
@@ -416,6 +418,9 @@ export interface ActionOptions {
   attack?: boolean;
   /** The trait rolled (for trait-specific rerolls such as Nimble Fingers). */
   trait?: string;
+  /** The weapon slot attacked with, and whether it's a Melee weapon. */
+  weaponSlot?: 'primary' | 'secondary';
+  meleeWeapon?: boolean;
   /** Reaction rolls don't generate Hope or Fear. */
   reaction?: boolean;
   /** Rolls this attack's damage, offered on the result card. */
@@ -532,7 +537,7 @@ export function actionRoll(id: string, title: string, modifiers: RollModifier[],
   set({ lastFear: { ...state.lastFear, [id]: result.fear } });
   if (o.attack) set({ crit: { ...state.crit, [id]: result.outcome === 'critical' } });
   show({
-    kind: 'action', title, sub, result, effects, charId: id, trait: o.trait, attack: !!o.attack, reaction: !!o.reaction,
+    kind: 'action', title, sub, result, effects, charId: id, trait: o.trait, weaponSlot: o.weaponSlot, meleeWeapon: o.meleeWeapon, attack: !!o.attack, reaction: !!o.reaction,
     experience: a.experiences.length > 0, applied: outcomeDelta(before, after), rerolled: [], damageFn: o.damageFn,
     critOffer: rollArms.some((x) => x.roll!.critOnHit),
   });

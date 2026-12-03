@@ -5,6 +5,7 @@ import {
   armedFor, canPay, spendHeld, swapDuality, takePoolDie, toggleArm, usePlay, withGain, type RollView,
 } from '../app/play';
 import { updateCharacter, useStore } from '../app/store';
+import { weaponById } from '../data';
 import { FEED_KEY, controlsFor, customControls, derive, hasFeature, inEffect, isActive, rollMany, setActive, strip, type Character, type InEffect } from '../rules';
 import { signed } from './kit';
 
@@ -166,6 +167,21 @@ function Followups({ r, ch, picked, setPicked, picking, setPicking }: {
           const k = `${e.key}:${c.label}`;
           const on = armedNow.arms.some((x) => x.key === k);
           btn(k, on ? `${e.name}: ${c.label.split(' · ')[0]} armed · tap to undo` : `Hit? ${e.name} · ${c.label}`,
+            () => toggleArm(ch.id, { key: k, label: c.label, effect: c.effect, cost: c.cost, max: c.max }), { disabled: !on && !canPay(ch, c.cost) });
+        }
+      }
+    }
+    // Weapon features that work on a primary-weapon hit (Hatchet "Follow-Up": +1 Proficiency for a Stress).
+    if (r.weaponSlot === 'primary' && r.meleeWeapon) {
+      const armedNow = armedFor(ch.id);
+      for (const slot of ['primary', 'secondary'] as const) {
+        const w = ch[slot] ? weaponById.get(ch[slot]!.id) : undefined;
+        if (!w?.feature || !/^On a successful attack with your primary weapon/i.test(w.feature.text)) continue;
+        for (const c of customControls(ch, `gear:${w.id}`, controlsFor(w.feature.text))) {
+          if (c.kind !== 'arm') continue;
+          const k = `gear:${w.id}:${c.label}`;
+          const on = armedNow.arms.some((x) => x.key === k);
+          btn(k, on ? `${w.feature.name}: ${c.label.split(' · ')[0]} armed · tap to undo` : `Hit? ${w.feature.name} (${w.name}) · ${c.label}`,
             () => toggleArm(ch.id, { key: k, label: c.label, effect: c.effect, cost: c.cost, max: c.max }), { disabled: !on && !canPay(ch, c.cost) });
         }
       }

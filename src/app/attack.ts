@@ -29,7 +29,7 @@ export function weaponAttack(id: string, slot: 'primary' | 'secondary', sub?: st
   if (!ch || !a) return false;
   const hit = [{ label: cap(a.trait), value: a.traitValue }, ...a.attackModifiers];
   const total = hit.reduce((s, m) => s + m.value, 0);
-  actionRoll(id, `Attack · ${a.name}`, hit, sub ?? `2d12 ${signed(total)}`, { attack: true, trait: a.trait, damageFn: (o) => weaponDamage(id, slot, o, off) });
+  actionRoll(id, `Attack · ${a.name}`, hit, sub ?? `2d12 ${signed(total)}`, { attack: true, trait: a.trait, weaponSlot: slot, meleeWeapon: a.range === 'melee', damageFn: (o) => weaponDamage(id, slot, o, off) });
   return true;
 }
 
