@@ -53,6 +53,8 @@ export type ArmEffect =
   | { anyDie: number }
   /** "+3 bonus to the result of your Hope Die" (Contacts Everywhere). */
   | { hopeBonus: number }
+  /** "+3 bonus to the result of your … Fear Die" (Contacts Everywhere). */
+  | { fearBonus: number }
   /** Adept: your next Experience costs a Stress instead of a Hope and counts double. */
   | { adept: true }
   /** Feed: your Fear Die is a d20 on the next action roll. */

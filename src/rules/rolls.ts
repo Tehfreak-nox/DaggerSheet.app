@@ -20,8 +20,9 @@ export interface DualityRequest {
   hopeSides?: number;
   /** Sides of the Fear Die (12; 20 with Vampire "Feed"). */
   fearSides?: number;
-  /** Added to the Hope Die's result (Contacts Everywhere). */
+  /** Added to the Hope Die's or the Fear Die's result (Contacts Everywhere). */
   hopeBonus?: number;
+  fearBonus?: number;
   /** Blaze of Glory: the action automatically critically succeeds. */
   forceCritical?: boolean;
 }
@@ -45,7 +46,7 @@ export interface DualityResult {
 export function dualityRoll(req: DualityRequest, rng: Rng = defaultRng): DualityResult {
   const hopeSides = req.hopeSides ?? 12;
   const hope = roll(hopeSides, rng) + (req.hopeBonus ?? 0);
-  const fear = req.forceCritical ? hope : roll(req.fearSides ?? 12, rng);
+  const fear = req.forceCritical ? hope : roll(req.fearSides ?? 12, rng) + (req.fearBonus ?? 0);
   const advantage = req.advantage ?? 'none';
   const advantageDie = advantage === 'none' ? null : roll(6, rng);
   return scoreDuality({ label: req.label, hope, fear, hopeSides, fearSides: req.fearSides ?? 12, advantage, advantageDie, modifiers: req.modifiers }, req.forceCritical);

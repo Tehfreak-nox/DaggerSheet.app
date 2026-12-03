@@ -21,7 +21,7 @@ export interface Arm {
   /** Stays armed until switched off (Sneak Attack, Ignition). */
   persist?: boolean;
   roll?: { value?: number; stat?: TraitId | 'proficiency'; advantage?: boolean; dice?: { count: number; sides: number }; attackOnly?: boolean;
-    hopeBonus?: number; fearSides?: number; adept?: boolean;
+    hopeBonus?: number; fearBonus?: number; fearSides?: number; adept?: boolean;
     /** Only a roll of this trait ("+1 to your next Agility Roll"). */
     trait?: TraitId;
     /** The next successful attack critically succeeds: offered on the result card. */
@@ -290,6 +290,7 @@ function armFromEffect(effect: ArmEffect): Pick<Arm, 'roll' | 'damage' | 'either
   if ('rollDie' in effect) return { roll: { dice: { count: 1, sides: effect.rollDie } } };
   if ('anyDie' in effect) return { either: true, roll: { dice: { count: 1, sides: effect.anyDie } }, damage: { dice: { count: 1, sides: effect.anyDie } } };
   if ('hopeBonus' in effect) return { roll: { hopeBonus: effect.hopeBonus } };
+  if ('fearBonus' in effect) return { roll: { fearBonus: effect.fearBonus } };
   if ('adept' in effect) return { roll: { adept: true } };
   if ('fearDie' in effect) return { roll: { fearSides: effect.fearDie } };
   if ('traitRoll' in effect) return { roll: { value: effect.value, trait: effect.traitRoll } };
@@ -483,9 +484,11 @@ export function actionRoll(id: string, title: string, modifiers: RollModifier[],
   if (rising && !a.hopeDie) notes.push('Rise to the Challenge: d20 Hope Die.');
   const fearSides = rollArms.find((x) => x.roll!.fearSides)?.roll!.fearSides;
   const hopeBonus = rollArms.reduce((t, x) => t + (x.roll!.hopeBonus ?? 0), 0);
+  const fearBonus = rollArms.reduce((t, x) => t + (x.roll!.fearBonus ?? 0), 0);
   const blaze = ch.death === 'blaze';
-  const result = dualityRoll({ label: title, modifiers: mods, advantage, hopeSides, fearSides, hopeBonus, forceCritical: blaze });
+  const result = dualityRoll({ label: title, modifiers: mods, advantage, hopeSides, fearSides, hopeBonus, fearBonus, forceCritical: blaze });
   if (hopeBonus) notes.push(`Hope Die +${hopeBonus} (Contacts Everywhere).`);
+  if (fearBonus) notes.push(`Fear Die +${fearBonus} (Contacts Everywhere).`);
   const effects = o.reaction ? ['Reaction roll: no Hope or Fear is generated.'] : outcomeEffects(ch, result, !!o.attack);
   effects.push(...notes);
   if (blaze) effects.push('Blaze of Glory: after this action you cross through the veil of death.');

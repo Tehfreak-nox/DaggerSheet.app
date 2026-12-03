@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { ancestries, classes, communities, loot, lootById, transformations } from '../data';
 import {
-  ACTIVE, ITEM_USE, availableAdvancements, comboDieSize, trackReminders, companionStats, newCompanion, trainingAllowed, type CompanionPick, activeCtx, applyLevelUp, attackProfile, damageRoll, moveLimit, controlsFor, createCharacter, creationProblems, customControls, derive, endScene,
+  ACTIVE, ITEM_USE, dualityRoll, availableAdvancements, comboDieSize, trackReminders, companionStats, newCompanion, trainingAllowed, type CompanionPick, activeCtx, applyLevelUp, attackProfile, damageRoll, moveLimit, controlsFor, createCharacter, creationProblems, customControls, derive, endScene,
   inEffect, isActive, newSession, rest, seededRng, setActive, starving, type Character, type Control, type Rng,
 } from './index';
 import { guideInput, pick, randomLevelUp } from './simulate';
@@ -192,6 +192,19 @@ describe('Beastbound companion', () => {
   it('downtime moves that clear your Stress clear the companion’s too', () => {
     const r = { ...make('ranger', 'beastbound'), stress: 0, companion: { ...newCompanion(), stress: 3 } };
     expect(rest(r, 'long', [{ id: 'clear-all-stress' }]).character.companion!.stress).toBe(0);
+  });
+});
+
+describe('Contacts Everywhere', () => {
+  it('+3 goes on the Hope Die or the Fear Die; the total is the same, the outcome can change', () => {
+    const a = dualityRoll({ label: 'x', modifiers: [], hopeBonus: 3 }, seededRng(4));
+    const b = dualityRoll({ label: 'x', modifiers: [], fearBonus: 3 }, seededRng(4));
+    expect(a.total).toBe(b.total);
+    expect(a.hope - b.hope).toBe(3);
+    expect(b.fear - a.fear).toBe(3);
+    const s = make('rogue', 'syndicate', { level: 5 });
+    const labels = customControls({ ...s, subclassStage: 'specialization' }, 'sub:contacts-everywhere', []).map((c) => c.label);
+    expect(labels).toEqual(expect.arrayContaining(['+3 to your Hope Die', '+3 to your Fear Die', '+2d8 damage']));
   });
 });
 

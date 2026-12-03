@@ -74,6 +74,7 @@ const CUSTOM: Record<string, Make> = {
     return [
       { kind: 'uses', scope: 'session', max: n, label: n === 1 ? 'Once per session' : 'Three times per session' },
       { kind: 'arm', effect: { hopeBonus: 3 }, once: 'session', label: '+3 to your Hope Die' },
+      { kind: 'arm', effect: { fearBonus: 3 }, once: 'session', label: '+3 to your Fear Die' },
       { kind: 'arm', effect: { damageDice: { count: 2, sides: 8 } }, once: 'session', label: '+2d8 damage' },
     ];
   },
