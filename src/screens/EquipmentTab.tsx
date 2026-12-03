@@ -77,7 +77,7 @@ function Weapons({ ch }: { ch: Character }) {
           </div>
           {a.feature && <span className="s-feat-text"><b>{a.feature.name}:</b> {a.feature.text}</span>}
           {a.feature && w && <EquipmentControls ch={ch} item={w.id} feature={a.feature} />}
-          {!w && !a.unarmed && <span className="s-feat-text">I Am the Weapon: a trait of your choice, Melee, d8+d6 using your Proficiency. +1 Evasion while you have no other active weapons.</span>}
+          {!w && !a.unarmed && <span className="s-feat-text">I Am the Weapon · +1 Evasion</span>}
           {a.unarmed && <span className="s-feat-text">No weapons equipped.</span>}
           <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {vs && (
