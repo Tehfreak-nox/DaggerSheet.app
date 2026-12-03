@@ -166,7 +166,7 @@ function Followups({ r, ch, picked, setPicked, picking, setPicking }: {
           if (c.kind !== 'arm' || c.persist || !('damageDice' in c.effect || 'damageBonus' in c.effect || 'damageStat' in c.effect)) continue;
           const k = `${e.key}:${c.label}`;
           const on = armedNow.arms.some((x) => x.key === k);
-          btn(k, on ? `${e.name}: ${c.label.split(' · ')[0]} armed · tap to undo` : `Hit? ${e.name} · ${c.label}`,
+          btn(k, on ? `${e.name}: ${c.label.split(' · ')[0]} armed · tap to undo` : `${e.name} · ${c.label}`,
             () => toggleArm(ch.id, { key: k, label: c.label, effect: c.effect, cost: c.cost, max: c.max }), { disabled: !on && !canPay(ch, c.cost) });
         }
       }
@@ -181,7 +181,7 @@ function Followups({ r, ch, picked, setPicked, picking, setPicking }: {
           if (c.kind !== 'arm') continue;
           const k = `gear:${w.id}:${c.label}`;
           const on = armedNow.arms.some((x) => x.key === k);
-          btn(k, on ? `${w.feature.name}: ${c.label.split(' · ')[0]} armed · tap to undo` : `Hit? ${w.feature.name} (${w.name}) · ${c.label}`,
+          btn(k, on ? `${w.feature.name}: ${c.label.split(' · ')[0]} armed · tap to undo` : `${w.feature.name} · ${c.label}`,
             () => toggleArm(ch.id, { key: k, label: c.label, effect: c.effect, cost: c.cost, max: c.max }), { disabled: !on && !canPay(ch, c.cost) });
         }
       }
