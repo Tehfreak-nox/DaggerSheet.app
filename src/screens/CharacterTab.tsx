@@ -423,7 +423,6 @@ function DeathPanel({ ch }: { ch: Character }) {
   const comp = ch.companion && hasCompanion(ch) ? ch.companion : undefined;
   const bondedFree = comp ? companionStats(ch).stressSlots - comp.stress : 0;
   if (comp && companionStats(ch).count('bonded') > 0 && bondedFree > 0 && !ch.uses['death:bonded']) {
-    const slots = companionStats(ch).stressSlots;
     // SRD: roll a d6 for each unmarked companion Stress and mark them all; any 6 gets you up.
     const rollAll = () => {
       const values = Array.from({ length: bondedFree }, () => 1 + Math.floor(Math.random() * 6));
@@ -435,10 +434,6 @@ function DeathPanel({ ch }: { ch: Character }) {
       <div className="death stack-10">
         <span className="s-label" style={{ fontSize: 18 }}>Bonded</span>
         <span className="s-feat-text">{comp.name || 'Your companion'} rushes to your side: a d6 for each unmarked Stress, and they mark them all. Any 6 gets you back up.</span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span className="s-label" style={{ fontSize: 13 }}>{comp.name || 'Companion'} Stress</span>
-          <Track label={`${comp.name || 'Companion'} Stress`} value={comp.stress} max={slots} total={slots} size={24} onChange={() => undefined} />
-        </span>
         <button className="s-btn solid s-press" onClick={rollAll}>Roll {bondedFree}d6</button>
         <button className="s-mini" style={{ alignSelf: 'flex-start' }} onClick={() => set({ ...ch, uses: { ...ch.uses, 'death:bonded': 1 } })}>Skip to death moves</button>
       </div>
