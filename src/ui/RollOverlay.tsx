@@ -123,7 +123,7 @@ function Followups({ r, ch, picked, setPicked, picking, setPicking }: {
       }
     }
     const has = (id: string) => hasFeature(ch, id);
-    if (r.critOffer && !crit) btn('homet', 'Hit? Make it a critical (Homet’s Secret Potion)', () => makeItCritical('Homet’s Secret Potion'), { solid: true });
+    if (r.critOffer && !crit) btn('homet', 'Homet’s Secret Potion · make it a critical', () => makeItCritical('Homet’s Secret Potion'), { solid: true });
     // Strange Patterns: your number on a Duality Die gives a Hope or clears a Stress.
     const sp = ch.picks.strangePatterns;
     if (sp && has('strange-patterns') && (x.hope === sp || x.fear === sp) && !used('Strange Patterns')) {
@@ -132,7 +132,7 @@ function Followups({ r, ch, picked, setPicked, picking, setPicking }: {
     }
     // Favor: "when you succeed on an action roll with Hope, you can choose to gain a Favor instead of a Hope."
     if (has('favor') && r.applied.hope > 0 && !used('Favor') && resourceOf(ch, 'favor') < 6) {
-      btn('favor', 'Succeeded? Take a Favor instead of the Hope', () => applyFromResult('Favor', (c) => withGain({ ...c, hope: Math.max(0, c.hope - 1) }, { res: { res: 'favor', n: 1 } }), undefined, 'Took a Favor instead of a Hope.'));
+      btn('favor', 'Favor · take a Favor instead of the Hope', () => applyFromResult('Favor', (c) => withGain({ ...c, hope: Math.max(0, c.hope - 1) }, { res: { res: 'favor', n: 1 } }), undefined, 'Took a Favor instead of a Hope.'));
     }
     // Courage: "When you fail a roll with Fear, you gain a Hope."
     if (has('courage') && fear && !used('Courage')) btn('courage', 'Failed? Courage · +1 Hope', () => applyFromResult('Courage', (c) => withGain(c, { hope: 1 }), undefined, 'Courage: +1 Hope.'));
@@ -143,15 +143,15 @@ function Followups({ r, ch, picked, setPicked, picking, setPicking }: {
       btn('ts', 'Missed? True Strike · 1 Hope, it hits', () => applyFromResult('True Strike', (c) => ({ ...c, uses: { ...c.uses, 'longRest:sub:true-strike': 1 } }), { hope: 1 }, 'True Strike: the attack succeeds.'));
     }
     // Manipulate Magic: after a spell or a magic attack, mark a Stress for +2.
-    if (has('manipulate-magic') && !used('Manipulate Magic')) btn('mm', 'Spell or magic attack? +2 · 1 Stress (Manipulate Magic)', () => addToRoll('Manipulate Magic', 2, { stress: 1 }));
+    if (has('manipulate-magic') && !used('Manipulate Magic')) btn('mm', 'Manipulate Magic · +2 · 1 Stress', () => addToRoll('Manipulate Magic', 2, { stress: 1 }));
     // Martial stance Invigorating: on a successful attack, a d4; on a 4, gain a Focus.
     if (r.attack && isActive(ch, 'stance:invigorating') && !used('Invigorating')) {
-      btn('inv', 'Hit? Invigorating · roll a d4', () => { const v = rollMany(1, 4)[0]; applyFromResult('Invigorating', (c) => (v === 4 ? withGain(c, { res: { res: 'focus', n: 1 } }) : c), undefined, `Invigorating: d4 = ${v}${v === 4 ? ', +1 Focus.' : '.'}`); });
+      btn('inv', 'Invigorating · roll a d4 (4: +1 Focus)', () => { const v = rollMany(1, 4)[0]; applyFromResult('Invigorating', (c) => (v === 4 ? withGain(c, { res: { res: 'focus', n: 1 } }) : c), undefined, `Invigorating: d4 = ${v}${v === 4 ? ', +1 Focus.' : '.'}`); });
     }
     // Face Your Fear: "When you succeed with Fear on an attack roll, you deal an extra 1d10 magic damage" (2d10, 3d10).
     if (r.attack && fear && has('face-your-fear') && !used('Face Your Fear')) {
       const n = has('have-no-fear') ? 3 : has('fueled-by-fear') ? 2 : 1;
-      btn('fyf', `Hit? Face Your Fear · +${n}d10 magic on the damage`, () => { toggleArm(ch.id, { key: 'sub:face-your-fear', label: `Face Your Fear +${n}d10`, effect: { damageDice: { count: n, sides: 10 } } }); applyFromResult('Face Your Fear', (c) => c, undefined, `Face Your Fear: +${n}d10 armed for the damage.`); });
+      btn('fyf', `Face Your Fear · +${n}d10 magic damage`, () => { toggleArm(ch.id, { key: 'sub:face-your-fear', label: `Face Your Fear +${n}d10`, effect: { damageDice: { count: n, sides: 10 } } }); applyFromResult('Face Your Fear', (c) => c, undefined, `Face Your Fear: +${n}d10 armed for the damage.`); });
     }
     // Prayer Dice: add one to this roll.
     (ch.heldDice?.prayer ?? []).forEach((v, i) => {
@@ -205,11 +205,11 @@ function Followups({ r, ch, picked, setPicked, picking, setPicking }: {
       // Combo Strike: mark a Stress (or spend a Focus with Flow State) after rolling damage with a Melee weapon.
       if (has('combo-strike') && !used('Combo Strike')) {
         const sides = ch.picks.comboDie ?? 4;
-        btn('combo', `Melee hit? Combo Strike · d${sides} · 1 Stress`, () => comboStrike('Combo Strike', sides, { stress: 1 }), { solid: true });
+        btn('combo', `Combo Strike · d${sides} · 1 Stress`, () => comboStrike('Combo Strike', sides, { stress: 1 }), { solid: true });
         if (has('flow-state')) btn('combo-f', `Combo Strike · d${sides} · 1 Focus`, () => comboStrike('Combo Strike', sides, { res: 'focus', n: 1 }), { disabled: resourceOf(ch, 'focus') < 1 });
       }
       // First Strike: "The first time in a scene you succeed on an attack, you deal double damage."
-      if (has('first-strike') && (ch.uses['scene:sub:first-strike'] ?? 0) < 1 && !used('First Strike')) btn('fs', 'First hit this scene? First Strike · double', () => doubleDamageTotal('First Strike', 'scene:sub:first-strike'));
+      if (has('first-strike') && (ch.uses['scene:sub:first-strike'] ?? 0) < 1 && !used('First Strike')) btn('fs', 'First Strike · double damage (first hit this scene)', () => doubleDamageTotal('First Strike', 'scene:sub:first-strike'));
       // Exacting stance: 1s count as the highest value.
       if (isActive(ch, 'stance:exacting') && ones && !used('Exacting')) btn('ex', `Exacting · ${ones === 1 ? 'your 1 counts' : `${ones} 1s count`} as max`, () => onesToMax('Exacting'));
       // Arcane Charge: clear your Charge for +10 on a magic attack.
