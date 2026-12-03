@@ -5,7 +5,7 @@ import { updateCharacter } from '../app/store';
 import { go } from '../app/nav';
 import { ancestries, cardById, classById, communityById, rules, type TraitId } from '../data';
 import {
-  ACTIVE, activeForm, ancestryFeatures, hasCompanion, transformationOf, workingAncestryFeatures, avoidDeath, blazeOfGlory, derive, dropOut, hasBeastform, multiclassSubclass,
+  ACTIVE, activeForm, ancestryFeatures, trackReminders, hasCompanion, transformationOf, workingAncestryFeatures, avoidDeath, blazeOfGlory, derive, dropOut, hasBeastform, multiclassSubclass,
   mustMakeDeathMove, riskItAll, setHitPoints, splitClear, STAGES, subclassOf, TRAIT_IDS, wake,
   type Character,
 } from '../rules';
@@ -25,6 +25,7 @@ export function CharacterTab({ ch }: { ch: Character }) {
   const hasArmed = armed.advantage !== 'none' || armed.experiences.length > 0 || armed.extras.length > 0 || armed.arms.length > 0 || !!armed.hopeDie || ch.death === 'blaze';
   const deathMove = mustMakeDeathMove(ch) || !!ch.death;
   const hopeFull = d.hopeSlots > 0 && ch.hope >= d.hopeSlots;
+  const reminders = trackReminders(ch);
 
   const rollTrait = (t: TraitId) => actionRoll(ch.id, cap(t), [{ label: cap(t), value: d.traits[t] }], `2d12 ${signed(d.traits[t])}`, { trait: t });
 
@@ -85,10 +86,12 @@ export function CharacterTab({ ch }: { ch: Character }) {
         <div className="stack-4">
           <div className="s-row"><span className="s-label">HP</span><span className="s-num s-muted" style={{ fontSize: 16 }}>{d.hitPoints - ch.hp} / {d.hitPoints} left</span></div>
           <Track label="Hit Points" value={ch.hp} max={d.hitPoints} total={rules.caps.hitPointSlots} countdown onChange={(v) => set((c) => setHitPoints(c, v))} />
+          {reminders.hp.map((t) => <span key={t} className="track-note" role="status">{t}</span>)}
         </div>
         <div className="stack-4">
           <div className="s-row"><span className="s-label">Stress</span><span className="s-num s-muted" style={{ fontSize: 16 }}>{d.stressSlots - ch.stress} / {d.stressSlots} left</span></div>
           <Track label="Stress" value={ch.stress} max={d.stressSlots} total={rules.caps.stressSlots} countdown onChange={(v) => set((c) => ({ ...c, stress: v }))} />
+          {reminders.stress.map((t) => <span key={t} className="track-note" role="status">{t}</span>)}
         </div>
         </>}
       </section>

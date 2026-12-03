@@ -67,7 +67,7 @@ function Weapons({ ch }: { ch: Character }) {
     return (
       <article key={slot} className="weapon">
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <span className="s-label s-muted" style={{ fontSize: 12 }}>{slot === 'primary' ? 'Primary' : 'Secondary'}</span>
+          <span className="s-label s-muted" style={{ fontSize: 12 }}>{a.unarmed ? 'Bare hands' : slot === 'primary' ? 'Primary' : 'Secondary'}</span>
           <span className="s-feat-name" style={{ fontSize: 22, marginTop: -4 }}>{a.name}</span>
           <div className="s-row" style={{ fontSize: 17 }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -77,7 +77,18 @@ function Weapons({ ch }: { ch: Character }) {
           </div>
           {a.feature && <span className="s-feat-text"><b>{a.feature.name}:</b> {a.feature.text}</span>}
           {a.feature && w && <EquipmentControls ch={ch} item={w.id} feature={a.feature} />}
-          {!w && <span className="s-feat-text">I Am the Weapon: a trait of your choice, Melee, d8+d6 using your Proficiency. +1 Evasion while you have no other active weapons.</span>}
+          {!w && !a.unarmed && <span className="s-feat-text">I Am the Weapon: a trait of your choice, Melee, d8+d6 using your Proficiency. +1 Evasion while you have no other active weapons.</span>}
+          {a.unarmed && (
+            <>
+              <span className="s-feat-text">No weapon equipped: you fight with your fists. Strength or Finesse (the GM’s choice), Proficiency d4 physical damage.</span>
+              <span className="ctl-row" role="group" aria-label="Unarmed attack trait">
+                {(['strength', 'finesse'] as const).map((t) => (
+                  <button key={t} className={`s-mini ${a.trait === t ? 'solid' : ''}`} aria-pressed={a.trait === t}
+                    onClick={() => updateCharacter(ch.id, (c) => ({ ...c, picks: { ...c.picks, unarmedTrait: t } }))}>{cap(t)}</button>
+                ))}
+              </span>
+            </>
+          )}
           <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {vs && (
               <button className={`s-mini ${ws?.versatile ? 'solid' : ''}`} aria-pressed={!!ws?.versatile}

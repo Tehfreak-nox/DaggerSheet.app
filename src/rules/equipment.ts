@@ -62,6 +62,8 @@ export interface AttackProfile {
   extraDieDropLowest: boolean;
   /** Brutal: a maximum damage die rolls another die. */
   brutal?: boolean;
+  /** No weapon equipped: fists (SRD unarmed attack). */
+  unarmed?: boolean;
 }
 
 export function attackProfile(ch: Character, slot: 'primary' | 'secondary'): AttackProfile | null {
@@ -73,6 +75,17 @@ export function attackProfile(ch: Character, slot: 'primary' | 'secondary'): Att
       name: 'Brawler’s Strike', trait, traitValue: d.traits[trait], range: 'melee',
       attackModifiers: [], dice: [{ count: d.proficiency, sides: 8 }, { count: d.proficiency, sides: 6 }],
       damageBonus: d.modifiers.filter((m) => m.stat === 'damage' && !m.condition).reduce((a, m) => a + m.value, 0), damageType: 'phy', conditional: [], feature: null, extraDieDropLowest: false,
+    };
+  }
+  // No weapon in either hand: an unarmed attack. SRD: Strength or Finesse (GM's choice), Proficiency d4 physical damage.
+  if (slot === 'primary' && !ch.primary && !ch.secondary && !d.brawlersStrike) {
+    const trait: TraitId = ch.picks.unarmedTrait ?? (d.traits.strength >= d.traits.finesse ? 'strength' : 'finesse');
+    let bonus = d.ignoresBurden ? ch.level : 0; // Combat Training: + level to physical damage
+    for (const m of d.modifiers) if (m.stat === 'damage' && !m.condition) bonus += m.value;
+    const attackModifiers = d.modifiers.filter((m) => m.stat === 'attack' && !m.condition && (m.appliesTo === 'all' || m.appliesTo === undefined)).map((m) => ({ label: m.source, value: m.value }));
+    return {
+      name: 'Unarmed', trait, traitValue: d.traits[trait], range: 'melee', attackModifiers,
+      dice: [{ count: d.proficiency, sides: 4 }], damageBonus: bonus, damageType: 'phy', conditional: [], feature: null, extraDieDropLowest: false, unarmed: true,
     };
   }
   const ws = ch[slot];

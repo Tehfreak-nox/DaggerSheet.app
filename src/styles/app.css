@@ -86,6 +86,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 @media (min-width: 420px) { .s-trait .tab { font-size: 10px; } }
 .armed-bar { padding: 8px 12px; border: 2px dashed var(--ink); border-radius: 8px; }
 .callout { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--fill); font-size: 14px; line-height: 1.4; border-left: 4px solid var(--accent-line); }
+.track-note { display: block; margin-top: 4px; padding: 8px 10px; border-radius: 8px; background: var(--fill); font-size: 13px; line-height: 1.4; border-left: 4px solid var(--accent-line); }
 .exp { min-height: 56px; padding: 0 12px; margin: 0 -12px; border: 2px solid transparent; border-radius: 8px; background: transparent; font-size: 19px; text-align: left; }
 .exp:disabled { opacity: .55; }
 .hope-feature { margin-top: 12px; padding: 14px; border: 2px solid var(--ink); border-radius: 10px; }

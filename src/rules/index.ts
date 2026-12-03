@@ -19,3 +19,4 @@ export * from './transformation';
 export * from './custom';
 export * from './items';
 export * from './companion';
+export * from './reminders';

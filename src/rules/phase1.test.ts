@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { ancestries, classes, communities, loot, lootById, transformations } from '../data';
 import {
-  ACTIVE, ITEM_USE, companionStats, newCompanion, trainingAllowed, type CompanionPick, activeCtx, applyLevelUp, attackProfile, damageRoll, moveLimit, controlsFor, createCharacter, creationProblems, customControls, derive, endScene,
+  ACTIVE, ITEM_USE, trackReminders, companionStats, newCompanion, trainingAllowed, type CompanionPick, activeCtx, applyLevelUp, attackProfile, damageRoll, moveLimit, controlsFor, createCharacter, creationProblems, customControls, derive, endScene,
   inEffect, isActive, newSession, rest, seededRng, setActive, starving, type Character, type Control, type Rng,
 } from './index';
 import { guideInput, pick, randomLevelUp } from './simulate';
@@ -192,6 +192,30 @@ describe('Beastbound companion', () => {
   it('downtime moves that clear your Stress clear the companion’s too', () => {
     const r = { ...make('ranger', 'beastbound'), stress: 0, companion: { ...newCompanion(), stress: 3 } };
     expect(rest(r, 'long', [{ id: 'clear-all-stress' }]).character.companion!.stress).toBe(0);
+  });
+});
+
+describe('unarmed and reminders', () => {
+  it('no weapons: an unarmed attack, Strength or Finesse, Proficiency d4 physical', () => {
+    const g = { ...make('guardian', 'stalwart', { level: 5 }), primary: undefined, secondary: undefined };
+    const a = attackProfile(g, 'primary')!;
+    expect(a).toMatchObject({ name: 'Unarmed', unarmed: true, range: 'melee', damageType: 'phy' });
+    expect(a.dice).toEqual([{ count: derive(g).proficiency, sides: 4 }]);
+    expect(attackProfile({ ...g, picks: { ...g.picks, unarmedTrait: 'finesse' } }, 'primary')!.trait).toBe('finesse');
+    expect(attackProfile(g, 'secondary')).toBeNull();
+    // A Brawler keeps Brawler's Strike; a Warrior adds Combat Training (+level).
+    expect(attackProfile({ ...make('brawler', 'juggernaut'), primary: undefined, secondary: undefined }, 'primary')!.name).toBe('Brawler’s Strike');
+    const w = { ...make('warrior', 'call-of-the-brave', { level: 3 }), primary: undefined, secondary: undefined };
+    expect(attackProfile(w, 'primary')!.damageBonus).toBeGreaterThanOrEqual(3);
+  });
+
+  it('reminders: all Stress marked; Orc Sturdy at 1 Hit Point', () => {
+    const o = make('guardian', 'stalwart', { ancestry: 'orc' });
+    const d = derive(o);
+    expect(trackReminders({ ...o, stress: d.stressSlots }).stress[0]).toMatch(/Vulnerable/);
+    expect(trackReminders({ ...o, stress: 0 }).stress).toEqual([]);
+    expect(trackReminders({ ...o, hp: d.hitPoints - 1 }).hp[0]).toMatch(/Sturdy/);
+    expect(trackReminders({ ...o, hp: 0 }).hp).toEqual([]);
   });
 });
 
