@@ -5,12 +5,12 @@ import { beastAttack, beastDamage, weaponAttack, weaponDamage } from '../app/att
 import { updateCharacter } from '../app/store';
 import { armorById, lootById, rules, weaponById } from '../data';
 import {
-  ACTIVE, ITEM_USE, activeCtx, setActive,
+  ACTIVE, ITEM_USE, activeCtx, controlsFor, inEffect, setActive,
   activeForm, addGold, attackProfile, DENOMS, derive, equipWeapon, removeGold, ROW_SLOTS, store, take, versatileStats,
   type AttackProfile, type Character, type Denom,
 } from '../rules';
 import { AdvDis, ArmorShield } from './CharacterTab';
-import { EquipmentControls, FeatureCard } from '../ui/FeatureCard';
+import { DicePool, EquipmentControls, FeatureCard } from '../ui/FeatureCard';
 import { cap, Icon, ICONS, RANGE_NAMES, signed, Title } from '../ui/kit';
 
 export function EquipmentTab({ ch }: { ch: Character }) {
@@ -26,6 +26,7 @@ export function EquipmentTab({ ch }: { ch: Character }) {
         </div>
         <AdvDis id={ch.id} compact />
       </section>
+      <SlayerDice ch={ch} />
       <BeastAttack ch={ch} />
       <Weapons ch={ch} />
       <ArmorSection ch={ch} />
@@ -340,4 +341,13 @@ function Items({ ch }: { ch: Character }) {
       <button className="s-btn s-press" style={{ alignSelf: 'flex-end', marginTop: 10 }} onClick={() => go({ name: 'picker', id: ch.id, kind: 'item' })}>Add item</button>
     </section>
   );
+}
+
+/** Slayer Dice (Call of the Slayer) kept by your weapons: count and Arm here. */
+function SlayerDice({ ch }: { ch: Character }) {
+  const e = inEffect(ch).find((x) => /^(sub|mcsub):slayer$/.test(x.key));
+  if (!e) return null;
+  const pool = controlsFor(e.text).find((c) => c.kind === 'dicePool');
+  if (!pool || pool.kind !== 'dicePool') return null;
+  return <DicePool ch={ch} c={pool} poolKey={`pool:${e.key}`} />;
 }

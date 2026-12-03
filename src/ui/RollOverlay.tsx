@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import {
   addDamageDice, addDieToRoll, addToDamage, addToRoll, applyFromResult, closeRoll, comboStrike, doubleDamageDie, doubleDamageTotal,
   lastFearDie, makeItCritical, makeItHope, maxOneDamageDie, onesToMax, pay, rerollDamage, rerollDuality, rerollFearDie, rerollHopeDie, resourceOf,
-  spendHeld, swapDuality, takePoolDie, toggleArm, usePlay, withGain, type RollView,
+  armedFor, canPay, spendHeld, swapDuality, takePoolDie, toggleArm, usePlay, withGain, type RollView,
 } from '../app/play';
 import { updateCharacter, useStore } from '../app/store';
-import { FEED_KEY, controlsFor, derive, hasFeature, inEffect, isActive, rollMany, setActive, strip, type Character, type InEffect } from '../rules';
+import { FEED_KEY, controlsFor, customControls, derive, hasFeature, inEffect, isActive, rollMany, setActive, strip, type Character, type InEffect } from '../rules';
 import { signed } from './kit';
 
 function useTumble(active: boolean, sides: number) {
@@ -156,6 +156,20 @@ function Followups({ r, ch, picked, setPicked, picking, setPicking }: {
     (ch.heldDice?.prayer ?? []).forEach((v, i) => {
       btn(`pd${i}`, `Prayer Die · +${v}`, () => { spendHeld(ch.id, 'prayer', i); addToRoll('Prayer Die', v); });
     });
+    // Damage you add when an attack hits (Orc Tusks, Faun Kick): arm it here instead of finding the card.
+    if (r.attack) {
+      const armedNow = armedFor(ch.id);
+      for (const e of effects) {
+        if (!/^\s*(When you succeed on an attack|On a successful attack|When you make a successful attack)/i.test(e.t)) continue;
+        for (const c of customControls(ch, e.key, controlsFor(e.text))) {
+          if (c.kind !== 'arm' || c.persist || !('damageDice' in c.effect || 'damageBonus' in c.effect || 'damageStat' in c.effect)) continue;
+          const k = `${e.key}:${c.label}`;
+          const on = armedNow.arms.some((x) => x.key === k);
+          btn(k, on ? `${e.name}: ${c.label.split(' · ')[0]} armed · tap to undo` : `Hit? ${e.name} · ${c.label}`,
+            () => toggleArm(ch.id, { key: k, label: c.label, effect: c.effect, cost: c.cost, max: c.max }), { disabled: !on && !canPay(ch, c.cost) });
+        }
+      }
+    }
     // A pool of dice gained instead of a Hope (Slayer Dice).
     if ((x.outcome === 'hope' || crit) && !r.reaction) {
       for (const e of effects) {
@@ -256,6 +270,7 @@ function Followups({ r, ch, picked, setPicked, picking, setPicking }: {
 
 export function RollOverlay() {
   const r = usePlay((s) => s.roll);
+  usePlay((s) => s.armed); // follow-ups show what's armed
   const ch = useStore((s) => (r && 'charId' in r && r.charId ? s.characters[r.charId] : undefined));
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [picking, setPicking] = useState(false);

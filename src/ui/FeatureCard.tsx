@@ -99,7 +99,9 @@ function Controls({ ch, featureKey, name, text, skip }: { ch: Character; feature
         use={activeDef.once ? `${activeDef.once}:${featureKey}` : activator && 'once' in activator && activator.once ? `${activator.once}:${featureKey}` : undefined} />}
       {uses.map((u, i) => <UseBoxes key={u.label} ch={ch} k={`${u.scope}:${featureKey}`} max={u.max} label={u.label} arm={i === 0 && hopeDie ? { sides: hopeDie.sides, source: name } : undefined} />)}
       {tokens && <Tokens ch={ch} k={tokenKey} source={tokens.source} label={tokens.label} max={featureKey === 'tf:feed' ? 6 : undefined} />}
-      {pool && <DicePool ch={ch} c={pool} poolKey={`pool:${featureKey}`} />}
+      {/* Slayer Dice live on the Equipment tab, by your weapons. */}
+      {pool && !/^(sub|mcsub):slayer$/.test(featureKey) && <DicePool ch={ch} c={pool} poolKey={`pool:${featureKey}`} />}
+      {pool && /^(sub|mcsub):slayer$/.test(featureKey) && <span className="s-muted" style={{ fontSize: 13 }}>Your Slayer Dice are on the Equipment tab, under Proficiency.</span>}
       {counter && <DieCounter ch={ch} c={counter} name={name} featureKey={featureKey}
         use={uses[0] && !activator ? { key: `${uses[0].scope}:${featureKey}`, max: uses[0].max } : undefined} />}
       {controls.map((c, i) => {
@@ -350,7 +352,7 @@ function Choice({ ch, c, k, name }: { ch: Character; c: Extract<Control, { kind:
 }
 
 /** Pooled dice (Slayer Dice): how many you hold, and Arm to roll them into your next attack or damage roll. */
-function DicePool({ ch, c, poolKey }: { ch: Character; c: Extract<Control, { kind: 'dicePool' }>; poolKey: string }) {
+export function DicePool({ ch, c, poolKey }: { ch: Character; c: Extract<Control, { kind: 'dicePool' }>; poolKey: string }) {
   const armed = usePlay((s) => s.armed[ch.id]) ?? armedFor(ch.id);
   const arm = armed.arms.find((x) => x.key === `pool:${poolKey}`);
   const max = derive(ch).proficiency;
