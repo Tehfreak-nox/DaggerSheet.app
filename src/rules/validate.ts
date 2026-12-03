@@ -1,6 +1,7 @@
 // Independent consistency checks for a stored character. Used by the
 // simulation tests and on import, so they recompute from the raw state
 // rather than trusting the level-up code that produced it.
+import { COMBO_DIE_ADVANCEMENT, advancementById } from './levelUp';
 import { cardById, classById, rules, weaponById } from '../data';
 import { startingCardCount } from './create';
 import { derive, STAGES, tierOf } from './derive';
@@ -26,11 +27,11 @@ export function characterProblems(ch: Character): string[] {
   // Advancements: exactly two picks' worth per level after 1, slots never over-marked
   for (let lvl = 2; lvl <= ch.level; lvl++) {
     const cost = ch.advancements.filter((a) => a.level === lvl)
-      .reduce((s, a) => s + rules.leveling.advancements.find((x) => x.id === a.choice.id)!.cost, 0);
+      .reduce((s, a) => s + (advancementById(a.choice.id)?.cost ?? 99), 0);
     if (cost !== 2) p.push(`level ${lvl}: advancements cost ${cost}, expected 2`);
   }
   if (ch.advancements.some((a) => a.level > ch.level || a.level < 2)) p.push('advancement outside levels 2..current');
-  for (const adv of rules.leveling.advancements) {
+  for (const adv of [...rules.leveling.advancements, COMBO_DIE_ADVANCEMENT]) {
     for (const t of [2, 3, 4] as const) {
       const used = ch.advancements.filter((a) => a.tier === t && a.choice.id === adv.id).length * adv.cost;
       if (used > adv.slots[t]) p.push(`tier ${t} ${adv.id}: ${used}/${adv.slots[t]} slots`);

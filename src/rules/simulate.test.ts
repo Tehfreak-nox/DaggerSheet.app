@@ -117,7 +117,7 @@ describe('simulation: every class, subclass, ancestry and community', () => {
     // Coverage: everything the rules allow actually happened somewhere.
     const reachable = domainCards.filter((c) => c.level <= 10);
     expect(reachable.filter((c) => !run.cards.has(c.id)).map((c) => c.id)).toEqual([]);
-    expect([...run.advancements.keys()].sort()).toEqual(rules.leveling.advancements.map((a) => a.id).sort());
+    expect([...run.advancements.keys()].sort()).toEqual([...rules.leveling.advancements.map((a) => a.id), 'comboDie'].sort());
     expect(run.mastery.size).toBe(26);
     expect(run.multiclass.size).toBeGreaterThan(100);
   }, 900_000);

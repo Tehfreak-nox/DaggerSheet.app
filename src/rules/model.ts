@@ -44,6 +44,7 @@ export type AdvancementChoice =
   | { id: 'evasion' }
   | { id: 'subclass' }
   | { id: 'proficiency' }
+  | { id: 'comboDie' }
   | { id: 'multiclass'; classId: string; domain: DomainId; subclassId: string };
 
 /** One marked slot on the level-up sheet. */

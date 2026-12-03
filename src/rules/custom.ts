@@ -53,7 +53,8 @@ const CUSTOM: Record<string, Make> = {
   'sub:virtuoso': () => [],
   'sub:epic-poetry': () => [],
   // ---- Brawler
-  'class:combo-strike': () => [{ kind: 'pickDie', field: 'comboDie', options: [4, 6, 8, 10, 12], label: 'Combo Die' }],
+  // Combo Die size grows by level advancements; Combo Strike itself is on the damage result.
+  'class:combo-strike': () => [],
   'sub:stance-fighter': () => [{ kind: 'resource', res: 'focus', refocus: true, label: 'Focus' }],
   'sub:keen-defenses': (ch) => [{ kind: 'spend', cost: FOCUS, label: `+${tierOf(ch.level)} Evasion vs. this attack · 1 Focus` }],
   'sub:focus-cannon': () => [{ kind: 'pay', cost: FOCUS, then: { kind: 'roll', trait: 'instinct', label: 'Instinct Roll' }, label: '1 Focus · Instinct Roll' },

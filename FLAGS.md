@@ -64,7 +64,7 @@ sweeps every class, subclass and transformation from level 1 to 10 with everythi
 - **Companion** follows the Ranger Companion sheet: 3 Stress (3 more with Resilient), and the boxes for how often each training option can be taken.
 - **Honing Relic**: you pick the Experience on the item (cog to change it).
 - **Gems, Greatstone, Bloodstone**: you pick the weapon on the item (stones only on a weapon without a feature). Only the first relic counts.
-- **Combo Die** size is picked on the Combo Strike card, one step per tier (d4 → d6 at tier 2, and so on). The SRD makes it a level-up option; the level-up screen doesn't offer it yet.
+- **Combo Die**: a level-up advancement for characters with Combo Strike, once per tier (d4 → d6 → d8 → d10).
 - **Contacts Everywhere "+3 to your Hope or Fear Die"** is applied to the Hope Die.
 - **Mnemonic Potion** gives the Hope back instead of making the next Experience free (the same thing if used right away).
 - **Stardrop, Jar of Lost Voices, shards (Emberite etc.)** roll their damage with no attack roll; the targets' reaction rolls are the GM's.

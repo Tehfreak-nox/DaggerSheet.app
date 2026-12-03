@@ -2,7 +2,7 @@
 import {
   cardById, classById, domainCards, rules, type Advancement, type DomainCard, type TraitId,
 } from '../data';
-import { accessibleDomains, derive, ownedCards, STAGES, tierOf } from './derive';
+import { accessibleDomains, derive, hasFeature, ownedCards, STAGES, tierOf } from './derive';
 import type { AdvancementChoice, AdvancementMark, Character, PermanentPicks } from './model';
 
 export interface LevelUpChoices {
@@ -20,7 +20,26 @@ export interface LevelUpChoices {
   picks?: PermanentPicks;
 }
 
-const ADV = new Map(rules.leveling.advancements.map((a) => [a.id, a]));
+/** Brawler's Combo Die step: one slot in each of tiers 2, 3 and 4 ("once per tier"). */
+export const COMBO_DIE_ADVANCEMENT: Advancement = {
+  id: 'comboDie', text: 'Increase your Combo Die by one step (d4 → d6 → d8 → d10).', cost: 1, minTier: 2, slots: { '2': 1, '3': 1, '4': 1 },
+};
+
+const ADV = new Map<string, Advancement>([...rules.leveling.advancements.map((a) => [a.id, a] as const), ['comboDie', COMBO_DIE_ADVANCEMENT]]);
+
+export function advancementById(id: string): Advancement | undefined {
+  return ADV.get(id);
+}
+
+/** The advancement list for this character: the sheet's, plus the Combo Die step for a Brawler with Combo Strike. */
+export function advancementsFor(ch: Character): Advancement[] {
+  return hasFeature(ch, 'combo-strike') ? [...rules.leveling.advancements, COMBO_DIE_ADVANCEMENT] : rules.leveling.advancements;
+}
+
+/** Combo Die size: d4, one step per Combo Die advancement. */
+export function comboDieSize(ch: Character): number {
+  return [4, 6, 8, 10, 12][Math.min(4, ch.advancements.filter((a) => a.choice.id === 'comboDie').length)];
+}
 
 export function achievementAt(level: number) {
   return rules.leveling.achievements.find((a) => a.level === level);
@@ -70,13 +89,14 @@ export function advancementCapped(ch: Character, id: Advancement['id'], newLevel
     case 'proficiency': return d.proficiency >= rules.caps.proficiency ? 'Proficiency is at its maximum' : null;
     case 'subclass': return ch.subclassStage === 'mastery' ? 'You already have your mastery' : null;
     case 'multiclass': return newLevel < rules.leveling.multiclass.minLevel ? `From level ${rules.leveling.multiclass.minLevel}` : null;
+    case 'comboDie': return !hasFeature(ch, 'combo-strike') ? 'Brawler Combo Strike only' : null;
     default: return null;
   }
 }
 
 /** Advancement options with an unmarked slot at the given (new) level that aren't capped. */
 export function availableAdvancements(ch: Character, newLevel = ch.level + 1): Advancement[] {
-  return rules.leveling.advancements.filter((a) => slotFor(ch.advancements, newLevel, a.id) !== null && !advancementCapped(ch, a.id, newLevel));
+  return advancementsFor(ch).filter((a) => slotFor(ch.advancements, newLevel, a.id) !== null && !advancementCapped(ch, a.id, newLevel));
 }
 
 /** Domain cards you could take at `level` (class domains at your level or lower; multiclass domain at half). */

@@ -6,7 +6,7 @@ import {
 } from '../app/play';
 import { updateCharacter, useStore } from '../app/store';
 import { weaponById } from '../data';
-import { FEED_KEY, type Cost, controlsFor, customControls, derive, hasFeature, inEffect, isActive, rollMany, setActive, strip, type Character, type InEffect } from '../rules';
+import { FEED_KEY, comboDieSize, type Cost, controlsFor, customControls, derive, hasFeature, inEffect, isActive, rollMany, setActive, strip, type Character, type InEffect } from '../rules';
 import { signed } from './kit';
 
 function useTumble(active: boolean, sides: number) {
@@ -209,7 +209,7 @@ function Followups({ r, ch, picked, setPicked, picking, setPicking }: {
     if (r.attack) {
       // Combo Strike: mark a Stress (or spend a Focus with Flow State) after rolling damage with a Melee weapon.
       if (has('combo-strike') && !used('Combo Strike')) {
-        const sides = ch.picks.comboDie ?? 4;
+        const sides = comboDieSize(ch);
         btn('combo', `Combo Strike · d${sides} · 1 Stress`, () => comboStrike('Combo Strike', sides, { stress: 1 }), { solid: true, cost: { stress: 1 } });
         if (has('flow-state')) btn('combo-f', `Combo Strike · d${sides} · 1 Focus`, () => comboStrike('Combo Strike', sides, { res: 'focus', n: 1 }), { disabled: resourceOf(ch, 'focus') < 1 });
       }

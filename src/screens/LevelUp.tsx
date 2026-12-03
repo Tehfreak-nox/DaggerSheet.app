@@ -1,10 +1,10 @@
 import { Fragment, useMemo, useState } from 'react';
 import { back } from '../app/nav';
 import { saveCharacter, useStore } from '../app/store';
-import { classById, classes, rules, type Advancement, type DomainId, type TraitId } from '../data';
+import { classById, classes, type Advancement, type DomainId, type TraitId } from '../data';
 import {
   companionPicks, hasCompanion, trainingAllowed, type CompanionPick,
-  achievementAt, advancementCapped, applyLevelUp, derive, extraCardsFor, legalCards, levelUpProblems, slotFor, STAGES, subclassOf, tierOf, TRAIT_IDS,
+  achievementAt, advancementById, comboDieSize, advancementCapped, advancementsFor, applyLevelUp, derive, extraCardsFor, legalCards, levelUpProblems, slotFor, STAGES, subclassOf, tierOf, TRAIT_IDS,
   type AdvancementChoice, type AdvancementMark, type Character, type LevelUpChoices,
 } from '../rules';
 import { themeAttrs } from '../ui/Header';
@@ -36,7 +36,7 @@ function toChoice(p: Pick): AdvancementChoice {
 const SHORT: Record<Advancement['id'], string> = {
   traits: '+1 to two unmarked traits', hitPoint: '+1 Hit Point slot', stress: '+1 Stress slot',
   experiences: '+1 to two Experiences', domainCard: 'An extra domain card', evasion: '+1 Evasion',
-  subclass: 'Upgraded subclass card', proficiency: '+1 Proficiency (both slots)', multiclass: 'Multiclass (both slots)',
+  subclass: 'Upgraded subclass card', proficiency: '+1 Proficiency (both slots)', multiclass: 'Multiclass (both slots)', comboDie: 'Combo Die +1 step',
 };
 
 export function LevelUp({ id }: { id: string }) {
@@ -55,7 +55,7 @@ export function LevelUp({ id }: { id: string }) {
   const tier = tierOf(level);
   const ach = achievementAt(level);
   const d = derive(ch);
-  const cost = picks.reduce((a, p) => a + (rules.leveling.advancements.find((x) => x.id === p.id)!.cost), 0);
+  const cost = picks.reduce((a, p) => a + (advancementById(p.id)?.cost ?? 0), 0);
   const choices: LevelUpChoices = {
     newExperience: ach ? exp : undefined,
     advancements: picks.map(toChoice),
@@ -136,7 +136,7 @@ export function LevelUp({ id }: { id: string }) {
         <section className="stack-4">
           <div className="s-row"><span className="s-label">Step {ach ? 2 : 1} · Choose two advancements</span><span className="s-num" style={{ fontSize: 18 }}>{cost} / 2</span></div>
           <span className="s-muted" style={{ fontSize: 13 }}>Any option with an unmarked slot from tier {tier} or below. Tap a box to choose, tap again to undo.</span>
-          {rules.leveling.advancements.filter((a) => a.minTier <= tier).map((a) => {
+          {advancementsFor(ch).filter((a) => a.minTier <= tier).map((a) => {
             const chosen = picks.filter((p) => p.id === a.id).length;
             const capped = advancementCapped(ch, a.id, level);
             const avail = slotFor(ch.advancements, level, a.id) !== null && !capped;
@@ -146,9 +146,9 @@ export function LevelUp({ id }: { id: string }) {
             return (
               <div key={a.id} className={`adv-row ${!avail && !chosen ? 'dim' : ''}`}>
                 <button className="adv-head" disabled={!avail && !chosen} aria-pressed={chosen > 0}
-                  aria-label={`${SHORT[a.id]}: ${chosen ? 'chosen' : avail ? 'available' : 'no slots left'}`} onClick={() => toggle(a)}>
+                  aria-label={`${a.id === 'comboDie' ? `Combo Die d${comboDieSize(ch)} → d${comboDieSize(ch) + 2}` : SHORT[a.id]}: ${chosen ? 'chosen' : avail ? 'available' : 'no slots left'}`} onClick={() => toggle(a)}>
                   <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    <span style={{ fontSize: 15, fontWeight: 600 }}>{SHORT[a.id]}</span>
+                    <span style={{ fontSize: 15, fontWeight: 600 }}>{a.id === 'comboDie' ? `Combo Die d${comboDieSize(ch)} → d${comboDieSize(ch) + 2}` : SHORT[a.id]}</span>
                     <span className="s-muted" style={{ fontSize: 13, lineHeight: 1.35 }}>{capped ? `${capped}.` : a.text}</span>
                   </span>
                   <span className={`adv-boxes ${a.cost === 2 ? 'boxed' : ''}`} aria-hidden="true">

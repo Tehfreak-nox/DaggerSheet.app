@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { ancestries, classes, communities, loot, lootById, transformations } from '../data';
 import {
-  ACTIVE, ITEM_USE, trackReminders, companionStats, newCompanion, trainingAllowed, type CompanionPick, activeCtx, applyLevelUp, attackProfile, damageRoll, moveLimit, controlsFor, createCharacter, creationProblems, customControls, derive, endScene,
+  ACTIVE, ITEM_USE, availableAdvancements, comboDieSize, trackReminders, companionStats, newCompanion, trainingAllowed, type CompanionPick, activeCtx, applyLevelUp, attackProfile, damageRoll, moveLimit, controlsFor, createCharacter, creationProblems, customControls, derive, endScene,
   inEffect, isActive, newSession, rest, seededRng, setActive, starving, type Character, type Control, type Rng,
 } from './index';
 import { guideInput, pick, randomLevelUp } from './simulate';
@@ -192,6 +192,20 @@ describe('Beastbound companion', () => {
   it('downtime moves that clear your Stress clear the companion’s too', () => {
     const r = { ...make('ranger', 'beastbound'), stress: 0, companion: { ...newCompanion(), stress: 3 } };
     expect(rest(r, 'long', [{ id: 'clear-all-stress' }]).character.companion!.stress).toBe(0);
+  });
+});
+
+describe('Combo Die', () => {
+  it('is a level-up option for Combo Strike only, once per tier, d4 up one step each time', () => {
+    const b = make('brawler', 'juggernaut');
+    expect(comboDieSize(b)).toBe(4);
+    expect(availableAdvancements(b).some((a) => a.id === 'comboDie')).toBe(true);
+    expect(availableAdvancements(make('guardian', 'stalwart')).some((a) => a.id === 'comboDie')).toBe(false);
+    const once = { ...b, level: 2, advancements: [{ level: 2, tier: 2 as const, choice: { id: 'comboDie' as const } }, { level: 2, tier: 2 as const, choice: { id: 'evasion' as const } }] };
+    expect(comboDieSize(once)).toBe(6);
+    // Tier 2's slot is used: no second step until tier 3.
+    expect(availableAdvancements(once, 3).some((a) => a.id === 'comboDie')).toBe(false);
+    expect(availableAdvancements(once, 5).some((a) => a.id === 'comboDie')).toBe(true);
   });
 });
 

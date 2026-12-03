@@ -200,7 +200,9 @@ export interface DowntimeMove {
 
 export type AdvancementId =
   | 'traits' | 'hitPoint' | 'stress' | 'experiences' | 'domainCard'
-  | 'evasion' | 'subclass' | 'proficiency' | 'multiclass';
+  | 'evasion' | 'subclass' | 'proficiency' | 'multiclass'
+  /** Brawler "Combo Strike": "Once per tier, you can increase your Combo Die by one step as a level advancement option." */
+  | 'comboDie';
 
 export interface Advancement {
   id: AdvancementId;
