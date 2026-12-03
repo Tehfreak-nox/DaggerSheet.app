@@ -167,7 +167,7 @@ const CUSTOM: Record<string, Make> = {
  */
 const ON_RESULT_CARD = [
   'sub:heart-of-a-poet', 'anc:luckbender', 'anc:nimble-fingers', 'anc:feline-instincts', 'anc:adaptability', 'anc:fearless',
-  'anc:internal-compass', 'hope:sorcerer', 'hope:warlock', 'sub:true-strike',
+  'anc:internal-compass', 'hope:sorcerer', 'hope:warlock', 'hope:ranger', 'sub:true-strike',
 ];
 for (const k of ON_RESULT_CARD) if (!(k in CUSTOM)) CUSTOM[k] = (_ch, parsed) => parsed.filter((c) => c.kind === 'uses');
 

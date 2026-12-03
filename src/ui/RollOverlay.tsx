@@ -6,7 +6,7 @@ import {
 } from '../app/play';
 import { updateCharacter, useStore } from '../app/store';
 import { weaponById } from '../data';
-import { FEED_KEY, controlsFor, customControls, derive, hasFeature, inEffect, isActive, rollMany, setActive, strip, type Character, type InEffect } from '../rules';
+import { FEED_KEY, type Cost, controlsFor, customControls, derive, hasFeature, inEffect, isActive, rollMany, setActive, strip, type Character, type InEffect } from '../rules';
 import { signed } from './kit';
 
 function useTumble(active: boolean, sides: number) {
@@ -57,8 +57,9 @@ function Followups({ r, ch, picked, setPicked, picking, setPicking }: {
   if (!ch || r.kind === 'dice') return null;
   const out: React.ReactNode[] = [];
   const used = (l: string) => r.rerolled.includes(l);
-  const btn = (key: string, label: string, onClick: () => void, opts: { disabled?: boolean; solid?: boolean } = {}) =>
-    out.push(<button key={key} className={`s-btn s-press ${opts.solid ? 'solid' : ''}`} disabled={opts.disabled} onClick={onClick}>{label}</button>);
+  // Options you can't pay for (Hope, Stress, Focus, Favor) don't show at all.
+  const btn = (key: string, label: string, onClick: () => void, opts: { disabled?: boolean; solid?: boolean; cost?: Cost } = {}) =>
+    opts.disabled || (opts.cost && !canPay(ch!, opts.cost)) ? undefined : out.push(<button key={key} className={`s-btn s-press ${opts.solid ? 'solid' : ''}`} disabled={opts.disabled} onClick={onClick}>{label}</button>);
   const effects = inEffect(ch).map((e) => ({ ...e, t: strip(e.text) }));
   const n = (w: string) => ({ a: 1, an: 1, one: 1, two: 2, three: 3 } as Record<string, number>)[w.toLowerCase()] ?? Number(w);
 
@@ -97,13 +98,13 @@ function Followups({ r, ch, picked, setPicked, picking, setPicking }: {
         btn(e.key, `Failed? Reroll with advantage · 3 Hope (${e.name})`, () => rerollDuality(e.name, { hope: 3 }, undefined, true), { disabled: ch.hope < 3 });
       }
       if (/fail a roll that utilized one of your Experiences, you can mark a Stress to reroll/i.test(e.t) && r.experience && !spent) {
-        btn(e.key, `Failed? Reroll · 1 Stress (${e.name})`, () => rerollDuality(e.name, { stress: 1 }));
+        btn(e.key, `Failed? Reroll · 1 Stress (${e.name})`, () => rerollDuality(e.name, { stress: 1 }), { cost: { stress: 1 } });
       }
       if ((/you can switch the results of your Hope and Fear Dice/i.test(e.t) || (r.attack && /you can swap the results of your Hope and Fear Dice/i.test(e.t))) && !spent && x.hope !== x.fear) {
         btn(e.key, `Swap Hope and Fear (${e.name})`, () => swapDuality(e.name, u.useKey));
       }
       if (r.attack && r.damageFn && /When you fail an attack, you can mark a Stress to deal weapon damage using half your Proficiency/i.test(e.t) && !crit && !spent) {
-        btn(e.key, `Missed? ${e.name} · 1 Stress, half damage`, () => { if (pay(ch.id, { stress: 1 })) { closeRoll(); r.damageFn!({ halfProf: true }); } });
+        btn(e.key, `Missed? ${e.name} · 1 Stress, half damage`, () => { if (pay(ch.id, { stress: 1 })) { closeRoll(); r.damageFn!({ halfProf: true }); } }, { cost: { stress: 1 } });
       }
       if (r.attack && crit && /When you critically succeed on a weapon attack, gain an additional Hope or clear an additional Stress/i.test(e.t) && !used(e.name)) {
         btn(`${e.key}-h`, `${e.name} · +1 Hope`, () => applyFromResult(e.name, (c) => ({ ...c, hope: Math.min(derive(c).hopeSlots, c.hope + 1) }), undefined, `${e.name}: +1 Hope.`));
@@ -143,7 +144,7 @@ function Followups({ r, ch, picked, setPicked, picking, setPicking }: {
       btn('ts', 'Missed? True Strike · 1 Hope, it hits', () => applyFromResult('True Strike', (c) => ({ ...c, uses: { ...c.uses, 'longRest:sub:true-strike': 1 } }), { hope: 1 }, 'True Strike: the attack succeeds.'));
     }
     // Manipulate Magic: after a spell or a magic attack, mark a Stress for +2.
-    if (has('manipulate-magic') && !used('Manipulate Magic')) btn('mm', 'Manipulate Magic · +2 · 1 Stress', () => addToRoll('Manipulate Magic', 2, { stress: 1 }));
+    if (has('manipulate-magic') && !used('Manipulate Magic')) btn('mm', 'Manipulate Magic · +2 · 1 Stress', () => addToRoll('Manipulate Magic', 2, { stress: 1 }), { cost: { stress: 1 } });
     // Martial stance Invigorating: on a successful attack, a d4; on a 4, gain a Focus.
     if (r.attack && isActive(ch, 'stance:invigorating') && !used('Invigorating')) {
       btn('inv', 'Invigorating · roll a d4 (4: +1 Focus)', () => { const v = rollMany(1, 4)[0]; applyFromResult('Invigorating', (c) => (v === 4 ? withGain(c, { res: { res: 'focus', n: 1 } }) : c), undefined, `Invigorating: d4 = ${v}${v === 4 ? ', +1 Focus.' : '.'}`); });
@@ -170,6 +171,10 @@ function Followups({ r, ch, picked, setPicked, picking, setPicking }: {
             () => toggleArm(ch.id, { key: k, label: c.label, effect: c.effect, cost: c.cost, max: c.max }), { disabled: !on && !canPay(ch, c.cost) });
         }
       }
+    }
+    // Ranger "Hold Them Off": spend 3 Hope when you succeed on a weapon attack to use the same roll against two more adversaries.
+    if (r.weaponSlot && hasFeature(ch, 'hold-them-off') && !used('Hold Them Off')) {
+      btn('hto', 'Hold Them Off · 2 more targets · 3 Hope', () => applyFromResult('Hold Them Off', (c) => c, { hope: 3 }, 'Hold Them Off: this roll also hits two more adversaries in range.'), { cost: { hope: 3 } });
     }
     // Weapon features that work on a primary-weapon hit (Hatchet "Follow-Up": +1 Proficiency for a Stress).
     if (r.weaponSlot === 'primary' && r.meleeWeapon) {
@@ -205,7 +210,7 @@ function Followups({ r, ch, picked, setPicked, picking, setPicking }: {
       // Combo Strike: mark a Stress (or spend a Focus with Flow State) after rolling damage with a Melee weapon.
       if (has('combo-strike') && !used('Combo Strike')) {
         const sides = ch.picks.comboDie ?? 4;
-        btn('combo', `Combo Strike · d${sides} · 1 Stress`, () => comboStrike('Combo Strike', sides, { stress: 1 }), { solid: true });
+        btn('combo', `Combo Strike · d${sides} · 1 Stress`, () => comboStrike('Combo Strike', sides, { stress: 1 }), { solid: true, cost: { stress: 1 } });
         if (has('flow-state')) btn('combo-f', `Combo Strike · d${sides} · 1 Focus`, () => comboStrike('Combo Strike', sides, { res: 'focus', n: 1 }), { disabled: resourceOf(ch, 'focus') < 1 });
       }
       // First Strike: "The first time in a scene you succeed on an attack, you deal double damage."
@@ -215,10 +220,10 @@ function Followups({ r, ch, picked, setPicked, picking, setPicking }: {
       // Arcane Charge: clear your Charge for +10 on a magic attack.
       if (r.magic && isActive(ch, 'sub:arcane-charge') && !used('Arcane Charge')) btn('ac', 'Clear your Charge · +10 damage', () => { addToDamage('Arcane Charge', 10); updateCharacter(ch.id, (c) => setActive(c, 'sub:arcane-charge', false)); });
       // Manipulate Magic: double a damage die for a Stress.
-      if (r.magic && has('manipulate-magic') && !used('Manipulate Magic')) btn('mmd', 'Double your highest die · 1 Stress (Manipulate Magic)', () => doubleDamageDie('Manipulate Magic', { stress: 1 }));
+      if (r.magic && has('manipulate-magic') && !used('Manipulate Magic')) btn('mmd', 'Double your highest die · 1 Stress (Manipulate Magic)', () => doubleDamageDie('Manipulate Magic', { stress: 1 }), { cost: { stress: 1 } });
       // Vampire Feed: tokens equal to the Hit Points the target marks.
       if (ch.transformation === 'vampire' && /Fangs/.test(r.title) && !used('Feed')) {
-        for (const n of [1, 2, 3]) btn(`feed${n}`, `Feed · ${n} HP marked · 1 Stress`, () => applyFromResult('Feed', (c) => ({ ...c, uses: { ...c.uses, [FEED_KEY]: Math.min(6, (c.uses[FEED_KEY] ?? 0) + n) } }), { stress: 1 }, `Feed: +${n} token${n > 1 ? 's' : ''}.`));
+        for (const n of [1, 2, 3]) btn(`feed${n}`, `Feed · ${n} HP marked · 1 Stress`, () => applyFromResult('Feed', (c) => ({ ...c, uses: { ...c.uses, [FEED_KEY]: Math.min(6, (c.uses[FEED_KEY] ?? 0) + n) } }), { stress: 1 }, `Feed: +${n} token${n > 1 ? 's' : ''}.`), { cost: { stress: 1 } });
       }
     }
     // Prayer Dice: add one to this damage roll.
@@ -257,11 +262,11 @@ function Followups({ r, ch, picked, setPicked, picking, setPicking }: {
         if (r.result.rolls.some((g) => g.values.some((v) => v < prof))) btn(e.key, `${e.name} · reroll dice under ${prof}`, () => rerollDamage(e.name, (v) => v < prof));
       }
       if (/mark a Stress to use the maximum result of one of your damage dice/i.test(e.t) && !spent) {
-        btn(e.key, `${e.name} · max one die (1 Stress)`, () => maxOneDamageDie(e.name, { stress: 1 }));
+        btn(e.key, `${e.name} · max one die (1 Stress)`, () => maxOneDamageDie(e.name, { stress: 1 }), { cost: { stress: 1 } });
       }
       const fearDie = lastFearDie(ch.id);
       if (/mark a Stress to add the result of your Fear Die to your damage roll/i.test(e.t) && fearDie && !spent) {
-        btn(e.key, `${e.name} · +${fearDie} (Fear Die, 1 Stress)`, () => addToDamage(`${e.name} (Fear Die)`, fearDie, { stress: 1 }));
+        btn(e.key, `${e.name} · +${fearDie} (Fear Die, 1 Stress)`, () => addToDamage(`${e.name} (Fear Die)`, fearDie, { stress: 1 }), { cost: { stress: 1 } });
       }
       if (/Spend 3 Hope to reroll any number of your damage dice on an attack that deals magic damage/i.test(e.t) && r.magic) {
         if (!picking) {

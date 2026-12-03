@@ -101,23 +101,31 @@ export function honingRelicExperience(ch: Character): number | null {
   return relic?.id === 'honing-relic' && i !== undefined && i < ch.experiences.length ? i : null;
 }
 
-/** A gem attached to your primary weapon: attack with that trait instead. */
-export function gemTrait(ch: Character): TraitId | null {
-  const gem = ch.items.find((x) => x.id.startsWith('gem-of-'));
-  if (!gem) return null;
-  const by: Record<string, TraitId> = { alacrity: 'agility', might: 'strength', precision: 'finesse', insight: 'instinct', audacity: 'presence', sagacity: 'knowledge' };
-  return by[gem.id.slice(7)] ?? null;
+/** The weapon slot an attachable item (gem, stone) was put on, if chosen. */
+export function attachedTo(ch: Character, itemId: string): 'primary' | 'secondary' | undefined {
+  return has(ch, itemId) ? ch.picks.attach?.[itemId] : undefined;
 }
 
-/** Greatstone on a featureless primary weapon: "roll an additional damage die and discard the lowest". */
-export function greatstone(ch: Character): boolean {
-  return has(ch, 'greatstone');
+const GEM_TRAITS: Record<string, TraitId> = { alacrity: 'agility', might: 'strength', precision: 'finesse', insight: 'instinct', audacity: 'presence', sagacity: 'knowledge' };
+
+/** A gem attached to this weapon: attack with that trait instead (the first one attached counts). */
+export function gemTrait(ch: Character, slot: 'primary' | 'secondary'): TraitId | null {
+  const gem = ch.items.find((x) => x.id.startsWith('gem-of-') && attachedTo(ch, x.id) === slot);
+  return gem ? GEM_TRAITS[gem.id.slice(7)] ?? null : null;
 }
 
-/** Bloodstone on a featureless primary weapon: Brutal ("When you roll the maximum value on a damage die, roll an additional damage die"). */
-export function bloodstone(ch: Character): boolean {
-  return has(ch, 'bloodstone');
+/** Greatstone on this (featureless) weapon: Powerful, "roll an additional damage die and discard the lowest". */
+export function greatstone(ch: Character, slot: 'primary' | 'secondary'): boolean {
+  return attachedTo(ch, 'greatstone') === slot;
 }
+
+/** Bloodstone on this (featureless) weapon: Brutal, "When you roll the maximum value on a damage die, roll an additional damage die". */
+export function bloodstone(ch: Character, slot: 'primary' | 'secondary'): boolean {
+  return attachedTo(ch, 'bloodstone') === slot;
+}
+
+/** Items you attach to a weapon. */
+export const ATTACHABLE = (id: string) => id.startsWith('gem-of-') || id === 'greatstone' || id === 'bloodstone';
 
 export function carries(ch: Character, id: string): boolean {
   return has(ch, id);

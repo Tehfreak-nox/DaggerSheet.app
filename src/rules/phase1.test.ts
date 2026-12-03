@@ -230,15 +230,17 @@ describe('items', () => {
     expect(two.traits.agility).toBe(derive(g).traits.agility);
   });
 
-  it('a gem changes the primary weapon’s attack trait; Greatstone and Bloodstone only on featureless weapons', () => {
+  it('gems and stones work on the weapon you attach them to (stones only on a featureless weapon)', () => {
     const g = make('guardian', 'stalwart');
-    expect(attackProfile(carry(g, 'gem-of-sagacity'), 'primary')!.trait).toBe('knowledge');
-    const featureless = { ...g, primary: { id: 'broadsword' } };
-    // Broadsword has Reliable, so the stones do nothing.
-    expect(attackProfile(carry(featureless, 'greatstone'), 'primary')!.extraDieDropLowest).toBe(false);
+    const on = (ch: Character, id: string, slot: 'primary' | 'secondary') => ({ ...carry(ch, id), picks: { ...ch.picks, attach: { [id]: slot } } });
+    expect(attackProfile(carry(g, 'gem-of-sagacity'), 'primary')!.trait).not.toBe('knowledge');
+    expect(attackProfile(on(g, 'gem-of-sagacity', 'primary'), 'primary')!.trait).toBe('knowledge');
+    const reliable = { ...g, primary: { id: 'broadsword' } };
+    expect(attackProfile(on(reliable, 'greatstone', 'primary'), 'primary')!.extraDieDropLowest).toBe(false);
     const plain = { ...g, primary: { id: 'longsword' } };
-    expect(attackProfile(carry(plain, 'greatstone'), 'primary')!.extraDieDropLowest).toBe(true);
-    expect(attackProfile(carry(plain, 'bloodstone'), 'primary')!.brutal).toBe(true);
+    expect(attackProfile(on(plain, 'greatstone', 'primary'), 'primary')!.extraDieDropLowest).toBe(true);
+    expect(attackProfile(on(plain, 'bloodstone', 'primary'), 'primary')!.brutal).toBe(true);
+    expect(attackProfile(carry(plain, 'bloodstone'), 'primary')!.brutal).toBe(false);
   });
 
   it('Brutal rolls another die for each maximum', () => {

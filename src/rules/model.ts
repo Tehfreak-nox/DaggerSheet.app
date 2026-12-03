@@ -67,6 +67,8 @@ export interface PermanentPicks {
   vitality?: ('stress' | 'hitPoint' | 'thresholds')[];
   /** Master of the Craft: +2 to two Experiences or +3 to one (Experience indexes). */
   masterOfTheCraft?: { experiences: number[] };
+  /** Gems and stones: the weapon slot each is attached to (by item id). */
+  attach?: Record<string, 'primary' | 'secondary'>;
   /** Honing Relic: the Experience it raises (index). */
   honingRelic?: number;
   /** Wizard "Strange Patterns": the chosen number (1–12). */

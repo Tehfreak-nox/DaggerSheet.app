@@ -81,5 +81,7 @@ export function setHitPoints(ch: Character, hp: number): Character {
   let c: Character = { ...ch, hp: Math.max(ch.permanentHp ?? 0, Math.min(max, hp)) };
   if (c.hp >= max && c.beastform) { const { beastform: _, ...rest } = c; c = rest; }
   if (c.death === 'unconscious' && c.hp < ch.hp) c = { ...c, death: undefined };
+  // Back above 0: Bonded can help again next time.
+  if (c.hp < max && c.uses['death:bonded']) { const { 'death:bonded': _, ...uses } = c.uses; c = { ...c, uses }; }
   return c;
 }

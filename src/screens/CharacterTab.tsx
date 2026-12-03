@@ -5,7 +5,7 @@ import { updateCharacter } from '../app/store';
 import { go } from '../app/nav';
 import { ancestries, cardById, classById, communityById, rules, type TraitId } from '../data';
 import {
-  ACTIVE, activeForm, ancestryFeatures, trackReminders, hasCompanion, transformationOf, workingAncestryFeatures, avoidDeath, blazeOfGlory, derive, dropOut, hasBeastform, multiclassSubclass,
+  ACTIVE, activeForm, ancestryFeatures, companionStats, trackReminders, hasCompanion, transformationOf, workingAncestryFeatures, avoidDeath, blazeOfGlory, derive, dropOut, hasBeastform, multiclassSubclass,
   mustMakeDeathMove, riskItAll, setHitPoints, splitClear, STAGES, subclassOf, TRAIT_IDS, wake,
   type Character,
 } from '../rules';
@@ -416,6 +416,23 @@ function DeathPanel({ ch }: { ch: Character }) {
           <button className="s-mini" disabled={split.toHp >= split.points} onClick={() => apply(split.toHp + 1)}>+ HP</button>
         </div>
         <button className="s-btn solid s-press" onClick={() => setSplit(null)}>Done</button>
+      </div>
+    );
+  }
+  // Companion "Bonded": before the death moves, roll a d6 per unmarked companion Stress (they mark them); any 6 gets you back up.
+  const comp = ch.companion && hasCompanion(ch) ? ch.companion : undefined;
+  const bondedFree = comp ? companionStats(ch).stressSlots - comp.stress : 0;
+  if (comp && companionStats(ch).count('bonded') > 0 && bondedFree > 0 && !ch.uses['death:bonded']) {
+    return (
+      <div className="death stack-10">
+        <span className="s-label" style={{ fontSize: 18 }}>Bonded</span>
+        <span className="s-feat-text">{comp.name || 'Your companion'} rushes to your side. Roll {bondedFree}d6 (their unmarked Stress) and they mark that Stress. Any 6: clear your last Hit Point and return to the scene.</span>
+        <button className="s-btn solid s-press" onClick={() => {
+          const values = Array.from({ length: bondedFree }, () => 1 + Math.floor(Math.random() * 6));
+          const up = values.includes(6);
+          set({ ...ch, hp: up ? Math.max(ch.permanentHp ?? 0, ch.hp - 1) : ch.hp, companion: { ...comp, stress: comp.stress + bondedFree }, uses: up ? ch.uses : { ...ch.uses, 'death:bonded': 1 } });
+          showDice('Bonded', values, values.map(() => 'd6'), [up ? `A 6: ${comp.name || 'your companion'} helps you up. You clear your last Hit Point.` : 'No 6: make a death move.']);
+        }}>Bonded · roll {bondedFree}d6</button>
       </div>
     );
   }

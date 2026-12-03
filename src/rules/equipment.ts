@@ -96,8 +96,8 @@ export function attackProfile(ch: Character, slot: 'primary' | 'secondary'): Att
   if (trait === 'spellcast') {
     trait = d.spellcastTraits.slice().sort((a, b) => d.traits[b] - d.traits[a])[0];
   }
-  // A gem attached to your primary weapon (Gem of Might: attack with Strength).
-  const gem = slot === 'primary' ? gemTrait(ch) : null;
+  // A gem attached to this weapon (Gem of Might: attack with Strength).
+  const gem = gemTrait(ch, slot);
   if (gem) trait = gem;
   const die = alt?.damage.die ?? w.damage.die;
   let bonus = alt?.damage.bonus ?? w.damage.bonus;
@@ -127,8 +127,8 @@ export function attackProfile(ch: Character, slot: 'primary' | 'secondary'): Att
     conditional,
     feature: w.feature,
     // Greatstone gives a featureless primary weapon "Powerful".
-    extraDieDropLowest: ['Massive', 'Powerful'].includes(w.feature?.name ?? '') || (slot === 'primary' && !w.feature && greatstone(ch)),
+    extraDieDropLowest: ['Massive', 'Powerful'].includes(w.feature?.name ?? '') || (!w.feature && greatstone(ch, slot)),
     // Bloodstone gives a featureless primary weapon "Brutal".
-    brutal: w.feature?.name === 'Brutal' || (slot === 'primary' && !w.feature && !greatstone(ch) && bloodstone(ch)),
+    brutal: w.feature?.name === 'Brutal' || (!w.feature && bloodstone(ch, slot)),
   };
 }

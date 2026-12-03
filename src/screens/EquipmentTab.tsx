@@ -5,7 +5,7 @@ import { beastAttack, beastDamage, weaponAttack, weaponDamage } from '../app/att
 import { updateCharacter } from '../app/store';
 import { armorById, lootById, rules, weaponById } from '../data';
 import {
-  ACTIVE, ITEM_USE, activeCtx, controlsFor, inEffect, setActive,
+  ACTIVE, ATTACHABLE, ITEM_USE, activeCtx, controlsFor, inEffect, setActive,
   activeForm, addGold, attackProfile, DENOMS, derive, equipWeapon, removeGold, ROW_SLOTS, store, take, versatileStats,
   type AttackProfile, type Character, type Denom,
 } from '../rules';
@@ -320,6 +320,7 @@ function Items({ ch }: { ch: Character }) {
               {loot && <span className="s-muted" style={{ fontSize: 15 }}>{loot.text}</span>}
               {loot && !consumable && <EquipmentControls ch={ch} item={`item-${loot.id}`} feature={{ name, text: loot.text }} />}
               {loot?.id === 'honing-relic' && <HoningPick ch={ch} />}
+              {loot && ATTACHABLE(loot.id) && <AttachPick ch={ch} itemId={loot.id} />}
               {consumable && choices && (
                 <span className="ctl-row">
                   {choices.map((c) => <button key={c.label} className="s-mini solid" onClick={() => useItem(ch.id, i, c.use)}>{c.label}</button>)}
@@ -373,6 +374,31 @@ function HoningPick({ ch }: { ch: Character }) {
       {ch.experiences.map((e, k) => (
         <button key={k} className={`s-mini ${i === k ? 'solid' : ''}`} style={{ textTransform: 'none', letterSpacing: 0 }} onClick={() => set(k)}>{e.name}</button>
       ))}
+    </span>
+  );
+}
+
+/** Gems and stones: pick the weapon once; the cog changes it. Stones only fit a weapon with no feature. */
+function AttachPick({ ch, itemId }: { ch: Character; itemId: string }) {
+  const [open, setOpen] = useState(false);
+  const stone = !itemId.startsWith('gem-of-');
+  const slots = (['primary', 'secondary'] as const).map((slot) => ({ slot, w: ch[slot] ? weaponById.get(ch[slot]!.id) : undefined }))
+    .filter((x) => x.w && (!stone || !x.w.feature));
+  const on = ch.picks.attach?.[itemId];
+  const onW = on ? ch[on] && weaponById.get(ch[on]!.id) : undefined;
+  const set = (slot: 'primary' | 'secondary') => { updateCharacter(ch.id, (c) => ({ ...c, picks: { ...c.picks, attach: { ...(c.picks.attach ?? {}), [itemId]: slot } } })); setOpen(false); };
+  if (onW && !open) {
+    return (
+      <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <span className="s-label" style={{ fontSize: 14 }}>On {onW.name}</span>
+        <button className="s-icon s-press" aria-label="Move to another weapon" onClick={() => setOpen(true)}><Icon d={ICONS.cog} size={18} /></button>
+      </span>
+    );
+  }
+  if (!slots.length) return <span className="s-muted" style={{ fontSize: 13 }}>{stone ? 'Equip a weapon without a feature to attach it.' : 'Equip a weapon to attach it.'}</span>;
+  return (
+    <span className="ctl-row" role="group" aria-label="Weapon to attach it to">
+      {slots.map(({ slot, w }) => <button key={slot} className={`s-mini ${on === slot ? 'solid' : ''}`} style={{ textTransform: 'none', letterSpacing: 0 }} onClick={() => set(slot)}>{w!.name}</button>)}
     </span>
   );
 }
