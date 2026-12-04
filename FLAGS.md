@@ -65,10 +65,10 @@ sweeps every class, subclass and transformation from level 1 to 10 with everythi
 - **Honing Relic**: you pick the Experience on the item (cog to change it).
 - **Gems, Greatstone, Bloodstone**: you pick the weapon on the item (stones only on a weapon without a feature). Only the first relic counts.
 - **Combo Die**: a level-up advancement for characters with Combo Strike, once per tier (d4 → d6 → d8 → d10).
-- **Contacts Everywhere "+3 to your Hope or Fear Die"** is applied to the Hope Die.
+- **Contacts Everywhere "+3 to your Hope or Fear Die"** is chosen on the result card after the roll; matching dice make a critical.
 - **Mnemonic Potion** gives the Hope back instead of making the next Experience free (the same thing if used right away).
 - **Stardrop, Jar of Lost Voices, shards (Emberite etc.)** roll their damage with no attack roll; the targets' reaction rolls are the GM's.
-- **"Until you take Severe damage / mark a Hit Point"** (Channel, Patron's Mantle, Eye of the Storm, Potion of Vigilance, stances): the app doesn't track incoming damage, so End them by hand.
+- **"Until you take Severe damage / mark a Hit Point"** (Channel, Patron's Mantle, Eye of the Storm, Potion of Vigilance, stances): End buttons under your Hit Points.
 
 **Still reminders (the GM or the fiction decides):** Witch's Charm, Hex, Weight of Divinity's "or the GM gains a Fear", Ghost and
 Reanimated drawbacks, Corpse, Yakamel Milk, Hopehold Flare, Phobophage's Circlet trigger, Two-Faced Aegis Brooch and Eclipse Coin flips,
