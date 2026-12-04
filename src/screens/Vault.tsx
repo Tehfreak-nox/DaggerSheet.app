@@ -13,6 +13,7 @@ export function Vault({ id }: { id: string }) {
   const ch = useStore((s) => s.characters[id]);
   const [resting, setResting] = useState(true);
   const [open, setOpen] = useState('');
+  const [catalog, setCatalog] = useState(false);
   if (!ch) return null;
   const d = derive(ch);
   const domains = accessibleDomains(ch);
@@ -36,7 +37,17 @@ export function Vault({ id }: { id: string }) {
 
   return (
     <div className="s" {...themeAttrs(ch)}>
-      <Page title="Cards" onClose={back} closeLabel="Done">
+      <Page title="Cards" onClose={back} closeLabel="Done"
+        actions={<button className={`s-mini ${catalog ? 'solid' : ''}`} aria-pressed={catalog} onClick={() => setCatalog(!catalog)}>Catalog</button>}>
+        <section className="stack-8">
+          <div className="s-row">
+            <span style={{ display: 'flex', flexDirection: 'column' }}>
+              <span className="s-label" style={{ fontSize: 18 }}>Transformation</span>
+              <span className="s-muted" style={{ fontSize: 14 }}>{transformationOf(ch)?.name ?? 'None'} · part of your heritage, not your loadout</span>
+            </span>
+            <button className="s-btn s-press" onClick={() => go({ name: 'transformation', id })}>{transformationOf(ch) ? 'Change' : 'Choose'}</button>
+          </div>
+        </section>
         <div className="stack-8">
           <div style={{ display: 'flex', gap: 4 }} role="group" aria-label="When are you swapping?">
             <button className={`s-pill ${resting ? 'on' : ''}`} style={{ border: '2px solid var(--ink)' }} aria-pressed={resting} onClick={() => setResting(true)}>Resting · free</button>
@@ -64,12 +75,14 @@ export function Vault({ id }: { id: string }) {
         </section>
 
         {Array.from({ length: 10 }, (_, i) => i + 1).map((lvl) => {
-          const cards = domainCards.filter((c) => c.level === lvl && domains.includes(c.domain));
+          // Your cards only, unless the catalog is open (every card you could learn).
+          const cards = domainCards.filter((c) => c.level === lvl && domains.includes(c.domain) && (catalog || loadout.has(c.id) || vault.has(c.id)));
           const locked = lvl > ch.level;
+          if (!cards.length) return null;
           const mcLimit = ch.multiclass ? Math.ceil(ch.level / 2) : 0;
           return (
             <section key={lvl} className="stack-4" style={locked ? { opacity: 0.55 } : undefined}>
-              {lvl > 1 && <hr className="sep" style={{ marginBottom: 10 }} />}
+              <hr className="sep" style={{ marginBottom: 10 }} />
               <h2 className="s-title" style={{ margin: '0 0 4px' }}><i /><span>Level {lvl}</span><i /></h2>
               {locked && <span className="s-muted" style={{ fontSize: 13, textAlign: 'center' }}>Unlocks at level {lvl}</span>}
               {domains.filter((dm) => cards.some((c) => c.domain === dm)).map((dm, di) => (
@@ -108,16 +121,7 @@ export function Vault({ id }: { id: string }) {
             </section>
           );
         })}
-        <span className="s-muted" style={{ fontSize: 14 }}>New cards are learned when you level up.</span>
-        <section className="stack-8">
-          <div className="s-row">
-            <span style={{ display: 'flex', flexDirection: 'column' }}>
-              <span className="s-label" style={{ fontSize: 18 }}>Transformation</span>
-              <span className="s-muted" style={{ fontSize: 14 }}>{transformationOf(ch)?.name ?? 'None'} · doesn’t count toward your loadout</span>
-            </span>
-            <button className="s-btn s-press" onClick={() => go({ name: 'transformation', id })}>{transformationOf(ch) ? 'Change' : 'Choose'}</button>
-          </div>
-        </section>
+        <span className="s-muted" style={{ fontSize: 14 }}>{catalog ? 'Every card your domains offer. New cards are learned when you level up.' : 'Your cards. Tap Catalog to see every card your domains offer.'}</span>
       </Page>
     </div>
   );

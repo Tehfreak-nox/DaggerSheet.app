@@ -1,6 +1,7 @@
 import { go, home, replace } from '../app/nav';
 import { updateCharacter, useStore } from '../app/store';
 import { mustLongRest, newSession } from '../rules';
+import { transformationById } from '../data';
 import { toast } from '../app/toast';
 import { effectiveMode, toggleMode } from '../app/theme';
 import { Header, themeAttrs } from '../ui/Header';
@@ -29,7 +30,7 @@ export function Sheet({ id, tab = 'character' }: { id: string; tab?: 'character'
         menu={[
           { label: 'Short rest', note: longOnly ? 'Long rest needed' : `${ch.shortRestStreak}/3 in a row`, disabled: longOnly, onClick: () => go({ name: 'rest', id, kind: 'short' }) },
           { label: 'Long rest', onClick: () => go({ name: 'rest', id, kind: 'long' }) },
-          { label: 'Cards & vault', note: `Loadout ${ch.cards.loadout.length} · Vault ${ch.cards.vault.length}`, onClick: () => go({ name: 'vault', id }) },
+          { label: 'Cards & vault', note: `Loadout ${ch.cards.loadout.length} · Vault ${ch.cards.vault.length}`, note2: transformationById.get(ch.transformation ?? '')?.name, onClick: () => go({ name: 'vault', id }) },
           { label: 'Level up', note: ch.level >= 10 ? 'Max level' : `to ${ch.level + 1}`, onClick: () => go({ name: 'levelup', id }) },
         ]}
         extras={{

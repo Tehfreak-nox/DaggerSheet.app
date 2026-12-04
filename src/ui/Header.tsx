@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ancestryById, classById, communityById } from '../data';
+import { ancestryById, classById, communityById, transformationById } from '../data';
 import { tierOf, type AncestryChoice } from '../rules';
 import { EMBLEMS, FRAMES, ORNAMENTS } from '../theme/tables';
 import { Icon, ICONS } from './kit';
@@ -13,6 +13,7 @@ export interface Persona {
   ancestry?: AncestryChoice;
   communityId?: string;
   multiclass?: { classId: string; subclassId: string };
+  transformation?: string;
 }
 
 /** data-cls / data-sub attributes that drive the class palette (persona.css). */
@@ -92,7 +93,7 @@ export function Emblem({ classId, subIndex, size = 210, opacity = 0.17, style, m
   );
 }
 
-export interface MenuItem { label: string; note?: string; onClick: () => void; disabled?: boolean }
+export interface MenuItem { label: string; note?: string; /** A second line under the note. */ note2?: string; onClick: () => void; disabled?: boolean }
 
 /** Small controls beside the menu: start a new session, switch light and dark. */
 export interface BandExtras { onNewSession?: () => void; isDark?: () => boolean; onToggleMode?: () => void }
@@ -163,6 +164,9 @@ export function Header({
             Level {persona.level} · Tier {tierOf(persona.level)}{persona.pronouns ? ` · ${persona.pronouns}` : ''}
           </span>
         )}
+        {persona.transformation && (
+          <span className="s-sub" style={{ fontSize: 15, color: 'rgba(255,255,255,.65)' }}>{transformationById.get(persona.transformation)?.name}</span>
+        )}
       </div>
       <nav aria-label="Pages" style={{ position: 'relative', display: 'flex', margin: '16px -20px 0' }}>
         <Ornament id={ids?.[0]} />
@@ -185,7 +189,12 @@ export function Header({
               <button key={m.label} role="menuitem" className="s-press" disabled={m.disabled}
                 onClick={() => { setOpen(false); m.onClick(); }}>
                 <span className="s-label" style={{ fontSize: 16, flex: 1 }}>{m.label}</span>
-                {m.note && <span className="s-muted" style={{ fontSize: 13 }}>{m.note}</span>}
+                {(m.note || m.note2) && (
+                  <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                    {m.note && <span className="s-muted" style={{ fontSize: 13 }}>{m.note}</span>}
+                    {m.note2 && <span className="s-muted" style={{ fontSize: 13 }}>{m.note2}</span>}
+                  </span>
+                )}
               </button>
             ))}
             {extras?.onToggleMode && (
