@@ -299,3 +299,5 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .fear-count .s-mini { min-width: 36px; min-height: 36px; font-size: 18px; padding: 0; }
 .strip-item.feature-attack { flex-direction: row; align-items: center; gap: 8px; padding: 8px 10px; }
 .strip-item.feature-attack .s-mini { min-height: 40px; flex: none; }
+.followup-note { display: flex; flex-direction: column; gap: 4px; }
+.followup-note .s-muted { font-size: 12px; text-align: center; }

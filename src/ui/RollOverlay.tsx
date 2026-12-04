@@ -139,8 +139,13 @@ function Followups({ r, ch, picked, setPicked, picking, setPicking }: {
     if (has('courage') && fear && !used('Courage')) btn('courage', 'Failed? Courage · +1 Hope', () => applyFromResult('Courage', (c) => withGain(c, { hope: 1 }), undefined, 'Courage: +1 Hope.'));
     // Demigod: "When you fail a roll, you must mark a Stress or the GM gains a Fear."
     if (ch.transformation === 'demigod' && !used('Weight of Divinity')) {
-      btn('wod', 'Failed? Weight of Divinity · mark a Stress', () => applyFromResult('Weight of Divinity', (c) => c, { stress: 1 }, 'Weight of Divinity: marked a Stress.'), { cost: { stress: 1 } });
-      btn('wod-f', 'Failed? Weight of Divinity · the GM gains a Fear', () => applyFromResult('Weight of Divinity', (c) => ({ ...c, gmFear: Math.min(12, (c.gmFear ?? 0) + 1) }), undefined, 'Weight of Divinity: the GM gains a Fear.'));
+      out.push(
+        <span key="wod" className="followup-note">
+          <button className="s-btn s-press" disabled={!canPay(ch, { stress: 1 })}
+            onClick={() => applyFromResult('Weight of Divinity', (c) => c, { stress: 1 }, 'Weight of Divinity: marked a Stress.')}>Weight of Divinity · mark a Stress</button>
+          <span className="s-muted">If you failed: mark a Stress, or the GM gains a Fear.</span>
+        </span>,
+      );
     }
     // True Strike: once per long rest, a failed attack becomes a success for a Hope.
     if (r.attack && has('true-strike') && (ch.uses['longRest:sub:true-strike'] ?? 0) < 1 && !used('True Strike')) {
