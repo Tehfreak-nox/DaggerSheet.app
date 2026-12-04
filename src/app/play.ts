@@ -940,3 +940,11 @@ export function useItem(id: string, index: number, use?: ItemUse): boolean {
 /** Set by the attack module (it imports this one): rolls a non-weapon attack. */
 let naturalAttackFn: ((id: string, c: Extract<Control, { kind: 'natural' }>) => void) | undefined;
 export function registerNaturalAttack(fn: typeof naturalAttackFn) { naturalAttackFn = fn; }
+
+/** Add to one Duality Die on the roll on screen (Contacts Everywhere: +3 to your Hope or Fear Die). Matching dice make it a critical. */
+export function addToDie(label: string, die: 'hope' | 'fear', value: number, useKey?: string) {
+  const r = state.roll;
+  if (!r || r.kind !== 'action') return;
+  const result = scoreDuality({ ...r.result, [die]: r.result[die] + value });
+  rescore(label, result, `${label}: +${value} to your ${die === 'hope' ? 'Hope' : 'Fear'} Die (${r.result[die]} → ${r.result[die] + value}).`, undefined, useKey);
+}

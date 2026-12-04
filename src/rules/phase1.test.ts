@@ -268,7 +268,8 @@ describe('Contacts Everywhere', () => {
     expect(b.fear - a.fear).toBe(3);
     const s = make('rogue', 'syndicate', { level: 5 });
     const labels = customControls({ ...s, subclassStage: 'specialization' }, 'sub:contacts-everywhere', []).map((c) => c.label);
-    expect(labels).toEqual(expect.arrayContaining(['+3 to your Hope Die', '+3 to your Fear Die', '+2d8 damage']));
+    expect(labels).toEqual(expect.arrayContaining(['+2d8 damage']));
+    expect(labels.some((l) => l.includes('+3'))).toBe(false); // +3 is chosen on the result card, after the roll
   });
 });
 

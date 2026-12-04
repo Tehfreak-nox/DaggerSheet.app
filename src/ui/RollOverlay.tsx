@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  addDamageDice, addDieToRoll, addToDamage, addToRoll, applyFromResult, closeRoll, comboStrike, doubleDamageDie, doubleDamageTotal,
+  addDamageDice, addDieToRoll, addToDamage, addToDie, addToRoll, applyFromResult, closeRoll, comboStrike, doubleDamageDie, doubleDamageTotal,
   lastFearDie, makeItCritical, makeItHope, maxOneDamageDie, onesToMax, pay, rerollDamage, rerollDuality, rerollFearDie, rerollHopeDie, resourceOf,
   armedFor, canPay, spendHeld, swapDuality, takePoolDie, toggleArm, usePlay, withGain, type RollView,
 } from '../app/play';
@@ -153,6 +153,15 @@ function Followups({ r, ch, picked, setPicked, picking, setPicking }: {
     if (r.attack && fear && has('face-your-fear') && !used('Face Your Fear')) {
       const n = has('have-no-fear') ? 3 : has('fueled-by-fear') ? 2 : 1;
       btn('fyf', `Face Your Fear · +${n}d10 magic damage`, () => { toggleArm(ch.id, { key: 'sub:face-your-fear', label: `Face Your Fear +${n}d10`, effect: { damageDice: { count: n, sides: 10 } } }); applyFromResult('Face Your Fear', (c) => c, undefined, `Face Your Fear: +${n}d10 armed for the damage.`); });
+    }
+    // Contacts Everywhere: after you see the dice, put +3 on the Hope Die or the Fear Die (a use of the feature).
+    if (has('contacts-everywhere') && !r.reaction && !used('Contacts Everywhere')) {
+      const useKey = 'session:sub:contacts-everywhere';
+      const max = has('reliable-backup') ? 3 : 1;
+      if ((ch.uses[useKey] ?? 0) < max) {
+        btn('ce-h', `Contacts Everywhere · +3 Hope Die${x.hope + 3 === x.fear ? ' (critical!)' : ''}`, () => addToDie('Contacts Everywhere', 'hope', 3, useKey));
+        btn('ce-f', `Contacts Everywhere · +3 Fear Die${x.fear + 3 === x.hope ? ' (critical!)' : ''}`, () => addToDie('Contacts Everywhere', 'fear', 3, useKey));
+      }
     }
     // Prayer Dice: add one to this roll.
     (ch.heldDice?.prayer ?? []).forEach((v, i) => {
