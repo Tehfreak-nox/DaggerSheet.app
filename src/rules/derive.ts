@@ -338,7 +338,9 @@ export function derive(ch: Character): Derived {
   mods.push(...transformationModifiers(ch), ...itemModifiers(ch));
 
   // Brawler: Brawler’s Strike while no other active weapons, +1 Evasion.
-  const brawlersStrike = cls.id === 'brawler' && weapons.length === 0;
+  // A multiclass gains all of the other class's features (the official multiclass sheets print them all).
+  const classIds = [cls.id, ch.multiclass?.classId];
+  const brawlersStrike = classIds.includes('brawler') && weapons.length === 0;
   if (brawlersStrike) mods.push({ stat: 'evasion', value: 1, source: 'I Am the Weapon' });
 
   // Beastform: the form's trait and Evasion bonuses; Evolution raises one more trait by +1.
@@ -390,7 +392,7 @@ export function derive(ch: Character): Derived {
     spellcastBonus: sum('spellcast'),
     modifiers: mods,
     brawlersStrike,
-    // Combat Training (Warrior). Multiclass "gain its class feature" is ambiguous for two-feature classes: see FLAGS.md.
-    ignoresBurden: cls.id === 'warrior',
+    // Combat Training (Warrior, or a Warrior multiclass).
+    ignoresBurden: classIds.includes('warrior'),
   };
 }

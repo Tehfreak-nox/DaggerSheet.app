@@ -350,7 +350,7 @@ function PickDetail({ p, ch, level, expNames, expVals, taken, sim, onChange }: {
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 {mc.subclasses.map((s) => <button key={s.id} className={`s-mini ${p.mcSub === s.id ? 'solid' : ''}`} onClick={() => onChange({ mcSub: s.id })}>{s.name}</button>)}
               </div>
-              <span className="s-muted" style={{ fontSize: 13 }}>You gain {mc.name}’s class feature and the foundation of the subclass you pick. This crosses out the other multiclass options and this tier’s subclass upgrade.</span>
+              <span className="s-muted" style={{ fontSize: 13 }}>You gain all of {mc.name}’s class features and the foundation of the subclass you pick. This crosses out the other multiclass options and this tier’s subclass upgrade.</span>
             </>
           )}
         </div>

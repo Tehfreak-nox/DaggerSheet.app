@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { ancestries, classes, communities, loot, lootById, transformations } from '../data';
 import {
-  ACTIVE, ITEM_USE, baseForLevel, characterProblems, editLevel, undoLevelUp, dualityRoll, availableAdvancements, comboDieSize, trackReminders, companionStats, newCompanion, trainingAllowed, type CompanionPick, activeCtx, applyLevelUp, attackProfile, damageRoll, moveLimit, controlsFor, createCharacter, creationProblems, customControls, derive, endScene,
+  ACTIVE, ITEM_USE, hasFeature, baseForLevel, characterProblems, editLevel, undoLevelUp, dualityRoll, availableAdvancements, comboDieSize, trackReminders, companionStats, newCompanion, trainingAllowed, type CompanionPick, activeCtx, applyLevelUp, attackProfile, damageRoll, moveLimit, controlsFor, createCharacter, creationProblems, customControls, derive, endScene,
   inEffect, isActive, newSession, rest, seededRng, setActive, starving, type Character, type Control, type Rng,
 } from './index';
 import { guideInput, pick, randomLevelUp } from './simulate';
@@ -256,6 +256,18 @@ describe('change a past level', () => {
       done = true;
     }
     expect(done).toBe(true);
+  });
+});
+
+describe('multiclass: all of the other class’s features work', () => {
+  it('a Bard multiclassing into Warrior gets Combat Training; into Brawler, Brawler’s Strike with no weapons', () => {
+    const b = make('bard', 'troubadour', { level: 5 });
+    const warrior = { ...b, multiclass: { classId: 'warrior', domain: 'blade' as const, subclassId: 'call-of-the-brave', level: 5 } };
+    expect(derive(b).ignoresBurden).toBe(false);
+    expect(derive(warrior).ignoresBurden).toBe(true);
+    const brawler = { ...b, primary: undefined, secondary: undefined, multiclass: { classId: 'brawler', domain: 'bone' as const, subclassId: 'juggernaut', level: 5 } };
+    expect(attackProfile(brawler, 'primary')!.name).toBe('Brawler’s Strike');
+    expect(hasFeature(brawler, 'combo-strike')).toBe(true);
   });
 });
 

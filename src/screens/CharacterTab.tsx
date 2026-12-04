@@ -278,11 +278,11 @@ function FeaturesPanel({ ch }: { ch: Character }) {
 
 
 function ClassExtras({ ch }: { ch: Character }) {
-  const cls = classById.get(ch.classId)!;
-  const ex = cls.extras;
   const d = derive(ch);
   const [open, setOpen] = useState(false);
-  if (ex.martialStances && ch.subclassId === 'martial-artist') {
+  // Martial stances come with the Martial Artist foundation, as your subclass or your multiclass one.
+  const ex = classById.get('brawler')!.extras;
+  if (ex.martialStances && (ch.subclassId === 'martial-artist' || ch.multiclass?.subclassId === 'martial-artist')) {
     // Two Tier 1 stances when you take the foundation, one more each level.
     const known = ch.picks.stances ?? [];
     const max = 2 + Math.max(0, ch.level - 1);

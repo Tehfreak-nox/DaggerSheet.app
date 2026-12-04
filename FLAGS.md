@@ -28,7 +28,7 @@ the SRD text, and the call that was made. Each one is open for review.
 
 Each of these is a reading of the SRD that the engine currently implements. Each is covered by a test, so changing one is a one-line edit plus a test update.
 
-- **Multiclass "gain its class feature"**: Warrior, Brawler, Assassin, Druid, Rogue, Sorcerer, Warlock, Witch and Wizard each have *two or more* class features, so "its class feature" is ambiguous. The engine shows the multiclass class's features as text but doesn't apply their stat effects (e.g. a Bard multiclassing into Warrior doesn't ignore burden). **Decision needed.**
+- **Multiclass "acquire its class feature"**: settled by the official multiclass sheets (Additional Sheets, Aug 2025), which print every class feature of the class (Warrior: Attack of Opportunity and Combat Training; Sorcerer: all three). A multiclass gains them all and they work like the main class's (e.g. a Bard multiclassing into Warrior ignores burden and adds +level to physical damage). Assassin, Brawler, Warlock and Witch have no printed module; they follow the same rule.
 - **Upgraded subclass card after multiclassing** upgrades your main subclass; the multiclass subclass stays at its foundation.
 - **Advancement slots**: a pick marks the highest tier's slot that has room (your tier first, then lower tiers). Upgrading your subclass crosses out that tier's multiclass option. Multiclassing crosses out every other multiclass option and that tier's subclass upgrade.
 - **Stress overflow**: "must mark Stress but can't → mark 1 HP instead". When only part of the Stress fits, the engine marks what fits plus 1 HP.
