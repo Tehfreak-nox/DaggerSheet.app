@@ -1,9 +1,9 @@
 import { Fragment, useState } from 'react';
-import { back } from '../app/nav';
+import { back, go } from '../app/nav';
 import { toast } from '../app/toast';
 import { updateCharacter, useStore } from '../app/store';
 import { classById, domainCards, rules, type DomainCard } from '../data';
-import { accessibleDomains, canPayStress, derive } from '../rules';
+import { accessibleDomains, canPayStress, derive, transformationOf } from '../rules';
 import { themeAttrs } from '../ui/Header';
 import { cap, DomainIcon, Page, Recall, Rich } from '../ui/kit';
 
@@ -109,6 +109,15 @@ export function Vault({ id }: { id: string }) {
           );
         })}
         <span className="s-muted" style={{ fontSize: 14 }}>New cards are learned when you level up.</span>
+        <section className="stack-8">
+          <div className="s-row">
+            <span style={{ display: 'flex', flexDirection: 'column' }}>
+              <span className="s-label" style={{ fontSize: 18 }}>Transformation</span>
+              <span className="s-muted" style={{ fontSize: 14 }}>{transformationOf(ch)?.name ?? 'None'} · doesn’t count toward your loadout</span>
+            </span>
+            <button className="s-btn s-press" onClick={() => go({ name: 'transformation', id })}>{transformationOf(ch) ? 'Change' : 'Choose'}</button>
+          </div>
+        </section>
       </Page>
     </div>
   );

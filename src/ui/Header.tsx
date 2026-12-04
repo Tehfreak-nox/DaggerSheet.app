@@ -94,9 +94,13 @@ export function Emblem({ classId, subIndex, size = 210, opacity = 0.17, style, m
 
 export interface MenuItem { label: string; note?: string; onClick: () => void; disabled?: boolean }
 
+/** Small controls beside the menu: start a new session, switch light and dark. */
+export interface BandExtras { onNewSession?: () => void; isDark?: () => boolean; onToggleMode?: () => void }
+
 export function Header({
-  persona, tab, onTab, menu, onHome, preview,
+  persona, tab, onTab, menu, onHome, preview, extras,
 }: {
+  extras?: BandExtras;
   persona: Persona;
   tab?: 'character' | 'equipment';
   onTab?: (t: 'character' | 'equipment') => void;
@@ -105,6 +109,9 @@ export function Header({
   preview?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [askSession, setAskSession] = useState(false);
+  const [, setModeTick] = useState(0);
+  const dark = extras?.isDark?.() ?? false;
   const cls = persona.classId ? classById.get(persona.classId) : undefined;
   const subIndex = cls ? Math.max(0, cls.subclasses.findIndex((s) => s.id === persona.subclassId)) : 0;
   const ids = ancestryIds(persona.ancestry);
@@ -124,12 +131,30 @@ export function Header({
           <Icon d={ICONS.back} size={24} stroke={2.4} />
         </button>
       )}
+      {extras?.onNewSession && (
+        <button className="s-icon s-press band-btn" style={{ right: 50 }} aria-label="New session" onClick={() => setAskSession(true)}>
+          <Icon d={ICONS.sunrise} size={24} stroke={2} />
+        </button>
+      )}
+      {askSession && extras?.onNewSession && (
+        <>
+          <button className="s-scrim" style={{ background: 'transparent', zIndex: 59 }} aria-label="Cancel" onClick={() => setAskSession(false)} />
+          <div role="dialog" aria-label="New session" className="band-menu" style={{ padding: 14, gap: 10 }}>
+            <span className="s-label" style={{ fontSize: 16 }}>New session?</span>
+            <span className="s-muted" style={{ fontSize: 13, lineHeight: 1.4 }}>Per-session uses refresh; session dice roll again.</span>
+            <span style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <button className="s-mini" style={{ minHeight: 40 }} onClick={() => setAskSession(false)}>Cancel</button>
+              <button className="s-mini solid" style={{ minHeight: 40 }} onClick={() => { setAskSession(false); extras.onNewSession!(); }}>Start</button>
+            </span>
+          </div>
+        </>
+      )}
       {menu && (
         <button className="s-icon s-press band-btn" style={{ right: 6 }} aria-label="More: rests, level up" aria-expanded={open} onClick={() => setOpen(!open)}>
           <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="19" r="2" /></svg>
         </button>
       )}
-      <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 6, padding: onHome ? '0 40px 0 30px' : '0 40px 0 0' }}>
+      <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 6, padding: `0 ${extras?.onNewSession ? 88 : 40}px 0 ${onHome ? 30 : 0}px` }}>
         {preview && <span className="s-label" style={{ fontSize: 11, color: 'rgba(255,255,255,.6)' }}>Live preview</span>}
         <h1 className="s-name">{persona.name || 'Your character'}</h1>
         <span className="s-sub">{sentence(persona)}</span>
@@ -163,6 +188,14 @@ export function Header({
                 {m.note && <span className="s-muted" style={{ fontSize: 13 }}>{m.note}</span>}
               </button>
             ))}
+            {extras?.onToggleMode && (
+              <span style={{ display: 'flex', justifyContent: 'flex-end', padding: '4px 10px 2px' }}>
+                <button className="s-icon s-press mode-toggle" style={{ minHeight: 40, width: 40, padding: 0, justifyContent: 'center' }}
+                  aria-label={dark ? 'Light mode' : 'Dark mode'} onClick={() => { extras.onToggleMode!(); setModeTick((t) => t + 1); }}>
+                  <Icon d={dark ? ICONS.sun : ICONS.moon} size={20} stroke={2} />
+                </button>
+              </span>
+            )}
           </div>
         </>
       )}
