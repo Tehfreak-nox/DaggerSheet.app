@@ -2,7 +2,7 @@
 // create a character from its class guide, then level it to 10 making random
 // legal choices. The simulation tests run it over every combination.
 import { armor, classes, domainCards, guides, rules, weapons, type TraitId } from '../data';
-import { createCharacter, startingCardCount, type CreateInput } from './create';
+import { createCharacter, guideTraits, startingCardCount, type CreateInput } from './create';
 import { derive, tierOf } from './derive';
 import type { Rng } from './dice';
 import { armorProblems, weaponProblems } from './equipment';
@@ -38,7 +38,7 @@ export function guideInput(
     subclassId,
     ancestry,
     communityId,
-    traits: { ...g.traits },
+    traits: guideTraits(classId, subclassId).traits,
     experiences: exps,
     purposefulDesign: 0,
     primary: g.primary.id ? { id: g.primary.id } : undefined,

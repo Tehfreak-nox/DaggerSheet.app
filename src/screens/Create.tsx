@@ -6,7 +6,7 @@ import {
   type Armor, type TraitId, type Weapon,
 } from '../data';
 import {
-  createCharacter, creationProblems, hasAncestryFeature, startingCardCount, TRAIT_IDS, versatileStats,
+  createCharacter, creationProblems, guideTraits, hasAncestryFeature, startingCardCount, TRAIT_IDS, versatileStats,
   type AncestryChoice, type Character, type CreateInput,
 } from '../rules';
 import { EMBLEMS, FRAMES } from '../theme/tables';
@@ -111,6 +111,7 @@ export function Create() {
   const cls = d.classId ? classById.get(d.classId) : undefined;
   const sub = cls?.subclasses.find((s) => s.id === d.subclassId);
   const guide = d.classId ? guides[d.classId] : undefined;
+  const suggested = d.classId ? guideTraits(d.classId, d.subclassId) : undefined;
   const hasSpellcast = !!sub?.spellcastTrait;
 
   const stepOk = (i: number): boolean => {
@@ -224,7 +225,13 @@ export function Create() {
             <span className="s-muted hint">Both subclasses share the {cls.name} colours and emblem; each shifts the accent and the frame around the emblem. Tap one to read all of its abilities.</span>
             {cls.subclasses.map((s, i) => (
               <Fragment key={s.id}>
-                <button className="sub-tile s-press" data-cls={cls.id} data-sub={i ? 'b' : 'a'} aria-pressed={d.subclassId === s.id} onClick={() => up({ subclassId: s.id, cards: [] })}>
+                <button className="sub-tile s-press" data-cls={cls.id} data-sub={i ? 'b' : 'a'} aria-pressed={d.subclassId === s.id}
+                  onClick={() => {
+                    // Traits taken from the guide follow the subclass (Witch: Hedge puts the +2 on Knowledge).
+                    const before = guideTraits(cls.id, d.subclassId).traits;
+                    const usedGuide = TRAIT_IDS.every((t) => d.traits[t] === before[t]);
+                    up({ subclassId: s.id, cards: [], ...(usedGuide ? { traits: guideTraits(cls.id, s.id).traits } : {}) });
+                  }}>
                   <span className="em">
                     <svg width="44" height="44" viewBox="-5 -5 34 34" fill="none" stroke="#FFFFFF" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={EMBLEMS[cls.id]} /><path d={FRAMES[i]} /></svg>
                   </span>
@@ -335,16 +342,18 @@ export function Create() {
         {step === 5 && guide && (
           <>
             <div className="rec-box">
-              <div className="s-row"><span className="s-label">Suggested for {cls?.name}</span><button className="s-mini solid" onClick={() => up({ traits: { ...guide.traits }, held: null })}>Use</button></div>
+              <div className="s-row"><span className="s-label">Suggested for {cls?.name}{suggested?.appSuggestion ? ` · ${sub?.name} (app suggestion)` : ''}</span><button className="s-mini solid" onClick={() => up({ traits: { ...suggested!.traits }, held: null })}>Use</button></div>
               <div className="grid-6" style={{ textAlign: 'center' }}>
                 {TRAIT_IDS.map((t) => (
                   <span key={t} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <span style={{ font: '700 9px/1 var(--head)', textTransform: 'uppercase', letterSpacing: '.03em' }}>{t}</span>
-                    <span className="s-num" style={{ fontSize: 20 }}>{signed(guide.traits[t])}</span>
+                    <span className="s-num" style={{ fontSize: 20 }}>{signed(suggested!.traits[t])}</span>
                   </span>
                 ))}
               </div>
-              <span className="s-muted" style={{ fontSize: 13 }}>From the official {cls?.name} character guide{sub?.spellcastTrait ? `. ${sub.name} casts with ${cap(sub.spellcastTrait)}.` : '.'}</span>
+              <span className="s-muted" style={{ fontSize: 13 }}>{suggested?.appSuggestion
+                ? `The official ${cls?.name} guide puts +2 on Instinct; ${sub?.name} casts with Knowledge, so the app swaps the two.`
+                : `From the official ${cls?.name} character guide${sub?.spellcastTrait ? `. ${sub.name} casts with ${cap(sub.spellcastTrait)}.` : '.'}`}</span>
             </div>
             <span className="s-muted hint">Or place them yourself: tap a modifier, then tap a trait. Tap a placed trait to send its modifier back.</span>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', minHeight: 52 }}>

@@ -21,7 +21,7 @@ the SRD text, and the call that was made. Each one is open for review.
 ## Suggestions
 
 - **All 13 classes have official character guides.** The extra sheet PDF (`CharacterGuidesAndSheetsTile_HF_2026-07-23.pdf`) covers Assassin, Brawler, Warlock and Witch, so the mockup's "App suggestion" fallback isn't needed. The official spreads differ from the mockup's `REC` table for 10 entries (assassin a/b, brawler, druid, guardian, seraph, warlock, warrior, witch a, wizard). `guides.json` uses the official ones.
-- **Witch** has one guide for both subclasses, and it leads with Instinct (+2 Instinct, +1 Knowledge). That fits Moon (Instinct), but Hedge casts with Knowledge. **Decision needed:** use the official spread for both subclasses, or offer a Hedge variant labelled "App suggestion"?
+- **Witch** has one guide for both subclasses (Instinct +2, Knowledge +1). Moon uses it as printed; for Hedge (Spellcast: Knowledge) the app swaps Instinct and Knowledge, shown as an app suggestion.
 - The guide's **Brawler** primary weapon is *Brawler's Strike* from the "I Am the Weapon" class feature. It's not a table weapon, so it's stored with `id: null` and its stats inline.
 
 ## Rules engine decisions (src/rules)

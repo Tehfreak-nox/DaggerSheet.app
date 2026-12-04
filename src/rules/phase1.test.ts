@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { ancestries, classes, communities, loot, lootById, transformations } from '../data';
 import {
-  ACTIVE, ITEM_USE, hasFeature, baseForLevel, characterProblems, editLevel, undoLevelUp, dualityRoll, availableAdvancements, comboDieSize, trackReminders, companionStats, newCompanion, trainingAllowed, type CompanionPick, activeCtx, applyLevelUp, attackProfile, damageRoll, moveLimit, controlsFor, createCharacter, creationProblems, customControls, derive, endScene,
+  ACTIVE, ITEM_USE, guideTraits, hasFeature, baseForLevel, characterProblems, editLevel, undoLevelUp, dualityRoll, availableAdvancements, comboDieSize, trackReminders, companionStats, newCompanion, trainingAllowed, type CompanionPick, activeCtx, applyLevelUp, attackProfile, damageRoll, moveLimit, controlsFor, createCharacter, creationProblems, customControls, derive, endScene,
   inEffect, isActive, newSession, rest, seededRng, setActive, starving, type Character, type Control, type Rng,
 } from './index';
 import { guideInput, pick, randomLevelUp } from './simulate';
@@ -268,6 +268,14 @@ describe('multiclass: all of the other class’s features work', () => {
     const brawler = { ...b, primary: undefined, secondary: undefined, multiclass: { classId: 'brawler', domain: 'bone' as const, subclassId: 'juggernaut', level: 5 } };
     expect(attackProfile(brawler, 'primary')!.name).toBe('Brawler’s Strike');
     expect(hasFeature(brawler, 'combo-strike')).toBe(true);
+  });
+});
+
+describe('Witch guide', () => {
+  it('Hedge gets Knowledge +2 (its Spellcast trait); Moon keeps the official Instinct +2', () => {
+    expect(guideTraits('witch', 'moon')).toMatchObject({ appSuggestion: false, traits: { instinct: 2, knowledge: 1 } });
+    expect(guideTraits('witch', 'hedge')).toMatchObject({ appSuggestion: true, traits: { instinct: 1, knowledge: 2 } });
+    expect(guideTraits('bard', 'troubadour').appSuggestion).toBe(false);
   });
 });
 

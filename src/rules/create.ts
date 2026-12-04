@@ -1,6 +1,6 @@
 // Character creation (SRD "Character Creation", steps 1–9).
 import {
-  ancestryById, cardById, classById, communityById, lootById, rules, type TraitId,
+  ancestryById, cardById, classById, communityById, guides, lootById, rules, type TraitId,
 } from '../data';
 import { accessibleDomains, derive, hasAncestryFeature } from './derive';
 import { weaponProblems, armorProblems } from './equipment';
@@ -143,4 +143,15 @@ export function createCharacter(input: CreateInput): Character {
   const ch = buildCharacter(input);
   derive(ch); // throws on any dangling reference
   return ch;
+}
+
+/**
+ * The guide's suggested traits for a class and subclass. The Witch has one official guide (Instinct +2,
+ * Knowledge +1), which fits Moon (Spellcast: Instinct); for Hedge (Spellcast: Knowledge) the app swaps the
+ * two so the Spellcast trait gets the +2. Marked as an app suggestion where it's shown.
+ */
+export function guideTraits(classId: string, subclassId?: string): { traits: Record<TraitId, number>; appSuggestion: boolean } {
+  const base = { ...guides[classId].traits };
+  if (classId === 'witch' && subclassId === 'hedge') return { traits: { ...base, instinct: base.knowledge, knowledge: base.instinct }, appSuggestion: true };
+  return { traits: base, appSuggestion: false };
 }
