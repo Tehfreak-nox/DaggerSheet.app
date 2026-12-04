@@ -37,8 +37,7 @@ export function Vault({ id }: { id: string }) {
 
   return (
     <div className="s" {...themeAttrs(ch)}>
-      <Page title="Cards" onClose={back} closeLabel="Done"
-        actions={<button className={`s-mini ${catalog ? 'solid' : ''}`} aria-pressed={catalog} onClick={() => setCatalog(!catalog)}>Catalog</button>}>
+      <Page title="Cards" onClose={back} closeLabel="Done">
         <section className="stack-8">
           <div className="s-row">
             <span style={{ display: 'flex', flexDirection: 'column' }}>
@@ -121,7 +120,10 @@ export function Vault({ id }: { id: string }) {
             </section>
           );
         })}
-        <span className="s-muted" style={{ fontSize: 14 }}>{catalog ? 'Every card your domains offer. New cards are learned when you level up.' : 'Your cards. Tap Catalog to see every card your domains offer.'}</span>
+        <span className="s-muted" style={{ fontSize: 14 }}>{catalog ? 'Every card your domains offer. New cards are learned when you level up.' : 'Your cards. Catalog shows every card your domains offer.'}</span>
+        <button className={`s-btn s-press ${catalog ? 'solid' : ''}`} style={{ alignSelf: 'flex-start' }} aria-pressed={catalog} onClick={() => setCatalog(!catalog)}>
+          {catalog ? 'Your cards' : 'Catalog'}
+        </button>
       </Page>
     </div>
   );
