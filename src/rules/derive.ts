@@ -184,6 +184,8 @@ export function activeCtx(ch: Character, key: string, traits: Record<TraitId, nu
   };
 }
 
+const pretty = (id: string) => id.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+
 /** The name shown for a lasting effect's modifiers. */
 export function activeName(ch: Character, key: string): string {
   const [kind, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
@@ -191,11 +193,11 @@ export function activeName(ch: Character, key: string): string {
   if (kind === 'hope') return classOf(ch).hopeFeature.name;
   if (kind === 'stance') return `${id.charAt(0).toUpperCase() + id.slice(1)} stance`;
   if (kind === 'tf') return transformationFeatureName(id);
-  if (kind === 'anc') return ancestryFeatures(ch).find((f) => f.id === id)?.name ?? id;
+  if (kind === 'anc') return ancestryFeatures(ch).find((f) => f.id === id)?.name ?? pretty(id);
   if (kind === 'com') return communityById.get(ch.communityId)?.feature.name ?? id;
   if (kind === 'item') return lootById.get(id)?.name ?? id;
   const f = subclassFeatures(ch).find((x) => x.feature.id === id)?.feature ?? classOf(ch).features.find((x) => x.id === id);
-  return f?.name ?? id;
+  return f?.name ?? pretty(id);
 }
 
 export function hasAncestryFeature(ch: Character, featureId: string): boolean {

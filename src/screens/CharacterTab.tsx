@@ -5,7 +5,7 @@ import { updateCharacter } from '../app/store';
 import { go } from '../app/nav';
 import { ancestries, classById, communityById, rules, type TraitId } from '../data';
 import {
-  ACTIVE, activeForm, activeName, setActive, ancestryFeatures, companionStats, trackReminders, hasCompanion, transformationOf, workingAncestryFeatures, avoidDeath, blazeOfGlory, derive, dropOut, hasBeastform, multiclassSubclass,
+  ACTIVE, activeCtx, activeForm, activeName, setActive, ancestryFeatures, companionStats, trackReminders, hasCompanion, transformationOf, workingAncestryFeatures, avoidDeath, blazeOfGlory, derive, dropOut, hasBeastform, multiclassSubclass,
   mustMakeDeathMove, riskItAll, setHitPoints, splitClear, STAGES, subclassOf, TRAIT_IDS, wake,
   type Character,
 } from '../rules';
@@ -541,19 +541,23 @@ function ShapeshiftAncestry({ ch }: { ch: Character }) {
   );
 }
 
-/** Effects that end when you take Severe damage or mark a Hit Point: a small End button for each, under your Hit Points. */
+/** Effects that end when you take Severe damage or mark a Hit Point: a small End button with what it is, under your Hit Points. */
 function HitEnds({ ch }: { ch: Character }) {
   const on = (ch.active ?? []).filter((k) => ACTIVE[k]?.endsOnHit);
   if (!on.length) return null;
-  const end = (k: string) => updateCharacter(ch.id, (c) => setActive(c, k, false));
-  const group = (kind: 'severe' | 'hp', title: string) => {
-    const ks = on.filter((k) => ACTIVE[k].endsOnHit === kind);
-    return ks.length ? (
-      <span className="hit-ends">
-        <span className="s-muted" style={{ fontSize: 12 }}>{title}</span>
-        {ks.map((k) => <button key={k} className="s-mini" onClick={() => end(k)}>End {activeName(ch, k)}{ch.activeOpts?.[k]?.[0] && k === 'sub:elemental-incarnation' ? ` (${cap(ch.activeOpts[k][0])})` : ''}</button>)}
-      </span>
-    ) : null;
-  };
-  return <>{group('severe', 'Took Severe damage?')}{group('hp', 'Marked a Hit Point?')}</>;
+  return (
+    <div className="hit-ends">
+      {on.map((k) => {
+        const def = ACTIVE[k];
+        const ctx = activeCtx(ch, k, derive(ch).traits);
+        const what = def.brief?.(ctx) ?? (typeof def.note === 'function' ? def.note(ctx) : def.note).replace(/\.$/, '');
+        return (
+          <span key={k} className="hit-end">
+            <button className="s-mini" onClick={() => updateCharacter(ch.id, (c) => setActive(c, k, false))}>End</button>
+            <span className="s-muted">{activeName(ch, k)}: {what} · until {def.endsOnHit === 'severe' ? 'Severe damage' : 'you mark a Hit Point'}</span>
+          </span>
+        );
+      })}
+    </div>
+  );
 }

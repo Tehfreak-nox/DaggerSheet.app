@@ -40,6 +40,8 @@ export interface ActiveDef {
   hopeBeforeRoll?: boolean;
   /** Ends when you take Severe damage, or when you mark a Hit Point: an End button shows under your Hit Points. */
   endsOnHit?: 'severe' | 'hp';
+  /** What it gives you in a few words, for the End button under Hit Points ("+1 Evasion"). */
+  brief?: (ctx: ActiveCtx) => string;
   /** Retract: disadvantage on action rolls while it's on. */
   disadvantage?: boolean;
   /** Frenzy: you can't use Armor Slots. */
@@ -119,6 +121,10 @@ export const ACTIVE: Record<string, ActiveDef> = {
   // ---- Subclass states.
   'sub:elemental-incarnation': {
     ends: 'rest', cost: { stress: 1 }, endsOnHit: 'severe',
+    brief: ({ opts, proficiency, has }) => ({
+      fire: '1d10 back at Melee attackers', earth: `+${proficiency} damage thresholds`, water: 'Melee hits make others mark Stress',
+      air: has('elemental-dominion') ? '+1 Evasion, flying' : 'hover, advantage on Agility',
+    } as Record<string, string>)[opts[0]] ?? 'Channeling',
     options: [{ id: 'fire', label: 'Fire' }, { id: 'earth', label: 'Earth' }, { id: 'water', label: 'Water' }, { id: 'air', label: 'Air' }],
     note: ({ opts, has, proficiency }) => ({
       fire: `Channeling Fire: an adversary in Melee that damages you takes 1d10 magic damage.${has('elemental-dominion') ? ' +1 Proficiency on damage.' : ''}`,
@@ -146,7 +152,7 @@ export const ACTIVE: Record<string, ActiveDef> = {
     note: 'Charged: after a successful magic attack, clear it on the damage result for +10 damage.', effects: () => [],
   },
   'sub:patrons-mantle': {
-    ends: 'scene', cost: { res: 'favor', n: 1 }, endsOnHit: 'severe',
+    ends: 'scene', cost: { res: 'favor', n: 1 }, endsOnHit: 'severe', brief: ({ tier }) => `+${tier} damage thresholds`,
     note: ({ tier }) => `+${tier} to your damage thresholds and advantage to intimidate, until you take Severe damage or the scene ends.`,
     effects: ({ tier }) => thresholds(tier),
   },
@@ -179,7 +185,7 @@ export const ACTIVE: Record<string, ActiveDef> = {
     note: 'In your shell: resistance to physical damage, disadvantage on action rolls, and you can’t move.', effects: () => [],
   },
   'anc:eye-of-the-storm': {
-    ends: 'manual', cost: { hope: 2 }, endsOnHit: 'severe',
+    ends: 'manual', cost: { hope: 2 }, endsOnHit: 'severe', brief: () => '+1 Evasion',
     note: '+1 Evasion (you, or an ally in Melee) until you take Severe damage or use this again.', effects: () => [{ stat: 'evasion', value: 1 }],
   },
 
@@ -196,7 +202,7 @@ export const ACTIVE: Record<string, ActiveDef> = {
     effects: () => [...thresholds(5), { stat: 'proficiency', value: 1 }] },
   'item:steelskin-salve': { ends: 'scene', note: ({ tier }) => `+${tier} to damage thresholds until the end of the scene.`, effects: ({ tier }) => thresholds(tier) },
   'item:featherstep-potion': { ends: 'rest', note: ({ tier }) => `+${tier} Evasion until your next rest.`, effects: ({ tier }) => [{ stat: 'evasion', value: tier }] },
-  'item:potion-of-vigilance': { ends: 'manual', endsOnHit: 'hp', note: '+1 Evasion until you mark a Hit Point (End it then).', effects: () => [{ stat: 'evasion', value: 1 }] },
+  'item:potion-of-vigilance': { ends: 'manual', endsOnHit: 'hp', brief: () => '+1 Evasion', note: '+1 Evasion until you mark a Hit Point (End it then).', effects: () => [{ stat: 'evasion', value: 1 }] },
   'item:lionheart-tonic': { ends: 'manual', endsOnFear: true, note: '+1 Proficiency until you roll with Fear.', effects: () => [{ stat: 'proficiency', value: 1 }] },
   'item:berserkers-brew': { ends: 'rest', note: ({ traits }) => { const v = Math.max(1, traits.instinct); return `+${v} Strength, −${v} Finesse and Knowledge until a death move or your next rest.`; },
     effects: ({ traits }) => { const v = Math.max(1, traits.instinct); return [{ stat: 'strength', value: v }, { stat: 'finesse', value: -v }, { stat: 'knowledge', value: -v }]; } },
