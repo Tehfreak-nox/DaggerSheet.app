@@ -39,8 +39,11 @@ export function inEffect(ch: Character): InEffect[] {
   return out;
 }
 
-/** Text that reads or changes the GM's Fear pool: the sheet then shows a Fear counter by your Hope. */
-const FEAR_TEXT = /Fear in the GM[’']s pool|GM[’']s Fear pool|GM gains a Fear|Steal a number of Fear|Fear from the GM/i;
+/**
+ * Features whose numbers depend on how much Fear the GM has (Avatar of Terror, Dread-Touched, Umbral Veil,
+ * Night Terror): the sheet then shows a Fear counter by your Hope. Giving or removing a Fear doesn't need it.
+ */
+const FEAR_TEXT = /Fear in the GM[’']s pool/i;
 
 export function tracksFear(ch: Character): boolean {
   return inEffect(ch).some((e) => FEAR_TEXT.test(e.text));
