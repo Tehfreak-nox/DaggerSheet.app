@@ -74,6 +74,10 @@ sweeps every class, subclass and transformation from level 1 to 10 with everythi
 Reanimated drawbacks, Corpse, Yakamel Milk, Hopehold Flare, Phobophage's Circlet trigger, Two-Faced Aegis Brooch and Eclipse Coin flips,
 Airblade Charm's extra attack, Ring of Resistance, Twin Fang and the poisons' effects on the target.
 
+## Errata checked
+
+- **Daggerheart Errata (Sept 9, 2025)** and **Hope & Fear Errata (Aug 25, 2026)**: every player-facing change is already in the SRD 2.0 data (Powerful Beast, Striking Serpent, Legendary Hybrid, Glowing Rings, Spear, Longsword, Buckler, Knuckle Claws, Sweet Moss, Whirlwind, I See It Coming, Splintering Strike, Book of Grynn, Wolf Form, Darkfire, Savor the Anguish and Invoke Torment as abilities). **Summon Horror** had been extracted as "Horror" (its title wraps in the PDF); fixed in `build.py`, id unchanged.
+
 ## Not extracted (out of scope for now)
 
 - GM material, adversaries, environments, campaign frames.

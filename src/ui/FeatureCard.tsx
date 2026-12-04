@@ -102,7 +102,7 @@ export function Controls({ ch, featureKey, name, text, skip = [], where = 'card'
   const activator = activeDef && !activeDef.cost && !activeDef.start ? controls.find((c) => c.kind === 'hope' || c.kind === 'stress' || c.kind === 'pay') : undefined;
   const counter = controls.find((c): c is Extract<Control, { kind: 'dieCounter' }> => c.kind === 'dieCounter');
   const pool = controls.find((c): c is Extract<Control, { kind: 'dicePool' }> => c.kind === 'dicePool');
-  const panels: Control['kind'][] = ['uses', 'tokens', 'dieCounter', 'dicePool', 'resource', 'heldDice', 'rallyDie', 'phaseDie', 'pickNumber', 'pickDie', 'channelRaw'];
+  const panels: Control['kind'][] = ['uses', 'tokens', 'dieCounter', 'dicePool', 'resource', 'heldDice', 'rallyDie', 'phaseDie', 'pickNumber', 'pickDie', 'channelRaw', 'counter'];
   const actions = controls.filter((c) => !panels.includes(c.kind) && c !== activator && !(c.kind === 'hopeDie' && uses.length));
   const tokenKey = `tokens:${featureKey}`;
   const activeKey = featureKey.replace(/^mcsub:/, 'sub:');
@@ -125,6 +125,7 @@ export function Controls({ ch, featureKey, name, text, skip = [], where = 'card'
           case 'pickNumber': return <PickNumber key={i} ch={ch} c={c} />;
           case 'pickDie': return <PickDie key={i} ch={ch} c={c} />;
           case 'channelRaw': return <ChannelRaw key={i} ch={ch} featureKey={featureKey} />;
+          case 'counter': return <Counter key={i} ch={ch} c={c} featureKey={featureKey} />;
           default: return null;
         }
       })}
@@ -225,6 +226,8 @@ function ControlButton({ ch, c, name, featureKey, tokenKey, use }: { ch: Charact
         done={() => { done?.(); if (c.gain) updateCharacter(ch.id, (x) => withGain(x, c.gain!)); toast(`${name}: ${c.label.split(' · ')[0]}.`); }} />;
     case 'gain':
       return <GainButton ch={ch} c={c} name={name} spent={spent} done={done} />;
+    case 'flip':
+      return <button className="s-mini solid" disabled={spent} onClick={() => flipCoin(ch, c, featureKey, done)}>{spent ? `${c.label} · used` : c.label}</button>;
     case 'forage':
       return <button className="s-mini solid" onClick={() => forage(ch)}>{c.label}</button>;
     case 'natural':
@@ -744,4 +747,29 @@ function forage(ch: Character) {
   const name = `Foraged: ${FORAGE[v - 1]}`;
   updateCharacter(ch.id, (x) => ({ ...x, items: [...x.items, { id: `forage-${Date.now()}`, name, qty: 1 }] }));
   toast(`${name}: added to your items.`);
+}
+
+/** A count kept on the card until your next rest (Hexed targets: up to your Spellcast trait). */
+function Counter({ ch, c, featureKey }: { ch: Character; c: Extract<Control, { kind: 'counter' }>; featureKey: string }) {
+  const k = `rest:count:${featureKey}:${c.key}`;
+  const v = ch.uses[k] ?? 0;
+  const set = (n: number) => updateCharacter(ch.id, (x) => ({ ...x, uses: { ...x.uses, [k]: Math.max(0, Math.min(c.max, n)) } }));
+  return (
+    <span className="ctl-row" style={{ alignItems: 'center' }}>
+      <button className="s-mini solid" disabled={v >= c.max || !canPay(ch, c.cost)} onClick={() => { if (pay(ch.id, c.cost)) set(v + 1); }}>{c.addLabel}</button>
+      <span className="s-label" style={{ fontSize: 13 }}>{c.label} {v}/{c.max}</span>
+      {v > 0 && <button className="s-mini" aria-label={`One fewer ${c.label}`} onClick={() => set(v - 1)}>−</button>}
+    </span>
+  );
+}
+
+/** Flip a coin for an item (Eclipse Coin, Two-Faced Aegis Brooch). */
+function flipCoin(ch: Character, c: Extract<Control, { kind: 'flip' }>, featureKey: string, done?: () => void) {
+  const heads = Math.random() < 0.5;
+  done?.();
+  if (featureKey === 'gear:item-eclipse-coin') {
+    if (heads) toggleArm(ch.id, { key: `${featureKey}:heads`, label: 'Eclipse Coin · +1 to attacks until you hit', effect: { roll: 1 }, persist: true });
+    else updateCharacter(ch.id, (x) => setActive(x, 'item:eclipse-coin', true));
+  }
+  toast(`${heads ? 'Heads' : 'Tails'}: ${heads ? c.heads : c.tails}.`);
 }

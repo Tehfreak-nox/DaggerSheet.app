@@ -89,6 +89,10 @@ export type Control =
   | { kind: 'pickNumber'; field: 'strangePatterns'; min: number; max: number; label: string }
   /** Choose a die size kept on the sheet (Combo Die). */
   | { kind: 'pickDie'; field: 'comboDie'; options: number[]; label: string }
+  /** A count you keep on the card (Hexed targets); adding one can cost something. */
+  | { kind: 'counter'; key: string; max: number; cost?: Cost; addLabel: string; label: string }
+  /** Flip a coin: heads or tails does something (Eclipse Coin, Two-Faced Aegis Brooch). */
+  | { kind: 'flip'; heads: string; tails: string; once?: UseScope; label: string }
   /** Forager: roll a d6 on the card's table and add the find to your inventory. */
   | { kind: 'forage'; label: string }
   /** Channel Raw Power: put a loadout card in the vault for Hope or damage. */

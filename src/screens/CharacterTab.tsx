@@ -5,7 +5,7 @@ import { updateCharacter } from '../app/store';
 import { go } from '../app/nav';
 import { ancestries, classById, communityById, rules, type TraitId } from '../data';
 import {
-  ACTIVE, activeCtx, activeForm, activeName, setActive, ancestryFeatures, companionStats, trackReminders, hasCompanion, transformationOf, workingAncestryFeatures, avoidDeath, blazeOfGlory, derive, dropOut, hasBeastform, multiclassSubclass,
+  ACTIVE, tracksFear, activeCtx, activeForm, activeName, setActive, ancestryFeatures, companionStats, trackReminders, hasCompanion, transformationOf, workingAncestryFeatures, avoidDeath, blazeOfGlory, derive, dropOut, hasBeastform, multiclassSubclass,
   mustMakeDeathMove, riskItAll, setHitPoints, splitClear, STAGES, subclassOf, TRAIT_IDS, wake,
   type Character,
 } from '../rules';
@@ -120,12 +120,12 @@ export function CharacterTab({ ch }: { ch: Character }) {
           <Scars ch={ch} />
         </div>
         {/* The GM's Fear pool, as you track it: rolls with Fear add one; cards like Avatar of Terror read it. */}
-        <div className="fear-count" role="group" aria-label="The GM's Fear">
+        {tracksFear(ch) && <div className="fear-count" role="group" aria-label="The GM's Fear">
           <span className="s-label" style={{ fontSize: 13 }}>GM’s Fear</span>
           <button className="s-mini" aria-label="One less Fear" disabled={!(ch.gmFear ?? 0)} onClick={() => set((c) => ({ ...c, gmFear: Math.max(0, (c.gmFear ?? 0) - 1) }))}>−</button>
           <span className="s-num" style={{ fontSize: 20, minWidth: 22, textAlign: 'center' }}>{ch.gmFear ?? 0}</span>
           <button className="s-mini" aria-label="One more Fear" disabled={(ch.gmFear ?? 0) >= 12} onClick={() => set((c) => ({ ...c, gmFear: Math.min(12, (c.gmFear ?? 0) + 1) }))}>+</button>
-        </div>
+        </div>}
         {hopeFull && <p className="callout" role="status">Your Hope is full: spend it before your next roll with Hope, or that Hope is lost.</p>}
         <span className="s-muted" style={{ fontSize: 14, lineHeight: 1.4 }}>Spend 1 Hope to use an Experience or help an ally. Spend 3 Hope for a Tag Team Roll with an ally.</span>
         <div className="hope-feature">

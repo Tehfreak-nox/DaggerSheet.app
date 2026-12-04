@@ -829,7 +829,7 @@
   },
   {
     "id": "dread-horror",
-    "name": "Horror",
+    "name": "Summon Horror",
     "domain": "dread",
     "level": 4,
     "type": "spell",

@@ -46,6 +46,9 @@ def srd_lines():
     return lines
 
 
+CARD_NAME_FIXES = {'dread-horror': 'Summon Horror'}
+
+
 def write(name: str, data) -> None:
     path = os.path.join(OUT, name)
     with open(path, 'w', encoding='utf-8') as f:
@@ -60,7 +63,13 @@ def main() -> None:
     with open(os.path.join(DEBUG, 'srd.lines.txt'), 'w', encoding='utf-8') as f:
         f.write('\n'.join(str(l) for l in lines))
     lines = strip_footers(lines)
-    write('domainCards.json', cards.parse(lines))
+    domain_cards = cards.parse(lines)
+    # Card titles that wrap onto two lines in the PDF lose their first line ("SUMMON / HORROR").
+    # The id stays as extracted so saved characters keep their cards.
+    for c in domain_cards:
+        if c['id'] in CARD_NAME_FIXES:
+            c['name'] = CARD_NAME_FIXES[c['id']]
+    write('domainCards.json', domain_cards)
     write('classes.json', classes.parse(lines))
     anc, mixed = heritage.ancestries(lines)
     write('ancestries.json', anc)

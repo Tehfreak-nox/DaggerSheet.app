@@ -117,6 +117,8 @@ const CUSTOM: Record<string, Make> = {
   },
   'sub:martial-preparation': () => [{ kind: 'gain', gain: { uses: { 'pool:sub:slayer': 1 } }, label: 'Martial Preparation (downtime) · +1 Slayer Die' }],
   // ---- Witch
+  // Hex: "The maximum number of creatures you can Hex at one time is equal to your Spellcast trait."
+  'class:hex': (ch) => [{ kind: 'counter', key: 'hexed', max: Math.max(1, derive(ch).spellcast ?? 1), cost: { stress: 1 }, addLabel: 'Hex a target · 1 Stress', label: 'Hexed' }],
   'sub:enchanted-talisman': () => [
     { kind: 'tokens', source: { manual: true }, label: 'Talisman tokens' },
     { kind: 'scaled', unit: 'hope', min: 1, once: 'rest', toTokens: true, label: 'Spend Hope · tokens' },
@@ -183,7 +185,9 @@ const CUSTOM: Record<string, Make> = {
   'gear:item-hopehold-flare': () => [],
   'gear:item-phobophages-circlet': () => [{ kind: 'uses', scope: 'scene', max: 1, label: 'Once per scene' }, { kind: 'gain', gain: { stress: 1 }, once: 'scene', label: 'Rolled a 4 · clear a Stress' }],
   'gear:item-eclipse-coin': () => [{ kind: 'uses', scope: 'rest', max: 1, label: 'Once per rest' },
-    { kind: 'arm', effect: { roll: 1 }, persist: true, label: 'Heads · +1 to attacks until you hit' }],
+    { kind: 'flip', once: 'rest', heads: '+1 to your attack rolls until your next successful attack', tails: '+1 Evasion until an attack fails against you', label: 'Flip the coin' }],
+  'gear:item-two-faced-aegis-brooch': () => [{ kind: 'uses', scope: 'rest', max: 1, label: 'Once per rest' },
+    { kind: 'flip', once: 'rest', heads: 'immune to the next physical damage you take', tails: 'immune to the next magic damage you take', label: 'Flip the coin' }],
   // ---- Transformations
   'tf:fangs': () => [{ kind: 'natural', trait: 'best', dice: { count: 'proficiency', sides: 6 }, type: 'physical', range: 'melee', label: 'Fangs' }],
   'tf:feed': () => [
@@ -220,7 +224,7 @@ export function hasCustom(featureKey: string): boolean {
  * after-damage extras on the damage result; attacks of their own (Elemental Breath) with your weapons.
  */
 export const ON_EQUIPMENT = [
-  'sub:slayer', 'class:sneak-attack', 'class:marked-for-death', 'sub:contacts-everywhere', 'class:unstoppable', 'sub:stance-fighter',
+  'sub:slayer', 'class:hex', 'class:sneak-attack', 'class:marked-for-death', 'sub:contacts-everywhere', 'class:unstoppable', 'sub:stance-fighter',
   'class:favor', 'class:patrons-pact', 'sub:patrons-fury', 'sub:patrons-mantle', 'class:prayer-dice', 'class:rally', 'sub:toxic-concoctions',
   'sub:elementalist', 'sub:arcane-charge', 'sub:elemental-incarnation', 'sub:ruthless-predator', 'sub:adrenaline', 'sub:lunar-phases',
   'sub:circle-of-power', 'anc:ignition', 'anc:retract', 'com:know-the-tide', 'tf:feed', 'tf:wolf-form',
