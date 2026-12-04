@@ -29,7 +29,7 @@ export function Sheet({ id, tab = 'character' }: { id: string; tab?: 'character'
         menu={[
           { label: 'Short rest', note: longOnly ? 'Long rest needed' : `${ch.shortRestStreak}/3 in a row`, disabled: longOnly, onClick: () => go({ name: 'rest', id, kind: 'short' }) },
           { label: 'Long rest', onClick: () => go({ name: 'rest', id, kind: 'long' }) },
-          { label: 'Level up', note: ch.level >= 10 ? 'Max level' : `to ${ch.level + 1}`, disabled: ch.level >= 10, onClick: () => go({ name: 'levelup', id }) },
+          { label: 'Level up', note: ch.level >= 10 ? 'Max level · undo' : `to ${ch.level + 1}`, onClick: () => go({ name: 'levelup', id }) },
           { label: 'End scene', note: 'Stances and scene effects end', onClick: () => { updateCharacter(id, endScene); toast('Scene ended: per-scene uses refreshed.'); } },
           { label: 'New session', note: 'Refresh per-session uses', onClick: () => { updateCharacter(id, (c) => newSession(c)); toast('New session: per-session uses refreshed.'); } },
           { label: 'Transformation', note: transformationOf(ch)?.name ?? 'None', onClick: () => go({ name: 'transformation', id }) },

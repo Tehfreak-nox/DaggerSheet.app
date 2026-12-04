@@ -109,6 +109,18 @@ export interface Companion {
   stress: number;
 }
 
+/** The leveling choices of a character just before a level-up. */
+export interface LevelSnapshot {
+  advancements: AdvancementMark[];
+  markedTraits: TraitId[];
+  experiences: Experience[];
+  cards: { loadout: string[]; vault: string[] };
+  picks: PermanentPicks;
+  subclassStage: SubclassStage;
+  multiclass?: Multiclass;
+  companionPicks?: CompanionPick[];
+}
+
 export interface Character {
   version: 1;
   id: string;
@@ -162,6 +174,8 @@ export interface Character {
   heldDice?: Record<string, number[]>;
   /** Ranger (Beastbound) companion sheet. */
   companion?: Companion;
+  /** What each level-up changed, saved before it (by the level it reached), so it can be undone. */
+  levelSnapshots?: Record<number, LevelSnapshot>;
   /** Reanimated "Won't Stay Dead": Hit Points marked for good (they can't be cleared). */
   permanentHp?: number;
   /** A chosen Transformation (SRD pp. 42–45), by id. */

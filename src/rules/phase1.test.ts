@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { ancestries, classes, communities, loot, lootById, transformations } from '../data';
 import {
-  ACTIVE, ITEM_USE, dualityRoll, availableAdvancements, comboDieSize, trackReminders, companionStats, newCompanion, trainingAllowed, type CompanionPick, activeCtx, applyLevelUp, attackProfile, damageRoll, moveLimit, controlsFor, createCharacter, creationProblems, customControls, derive, endScene,
+  ACTIVE, ITEM_USE, characterProblems, undoLevelUp, dualityRoll, availableAdvancements, comboDieSize, trackReminders, companionStats, newCompanion, trainingAllowed, type CompanionPick, activeCtx, applyLevelUp, attackProfile, damageRoll, moveLimit, controlsFor, createCharacter, creationProblems, customControls, derive, endScene,
   inEffect, isActive, newSession, rest, seededRng, setActive, starving, type Character, type Control, type Rng,
 } from './index';
 import { guideInput, pick, randomLevelUp } from './simulate';
@@ -192,6 +192,39 @@ describe('Beastbound companion', () => {
   it('downtime moves that clear your Stress clear the companion’s too', () => {
     const r = { ...make('ranger', 'beastbound'), stress: 0, companion: { ...newCompanion(), stress: 3 } };
     expect(rest(r, 'long', [{ id: 'clear-all-stress' }]).character.companion!.stress).toBe(0);
+  });
+});
+
+describe('undo a level-up', () => {
+  it('levels 1 → 10 and undoes back to 1, ending where it started (choices only; play state kept)', () => {
+    for (const [cls, sub] of [['ranger', 'beastbound'], ['wizard', 'school-of-knowledge'], ['brawler', 'juggernaut'], ['druid', 'warden-of-renewal']]) {
+      const rng = seededRng(cls.length * 31);
+      const start = createCharacter(guideInput(cls, sub, { id: 'human' }, 'loreborne', rng));
+      let ch: Character = { ...start, companion: cls === 'ranger' ? newCompanion() : undefined };
+      while (ch.level < 10) ch = applyLevelUp(ch, randomLevelUp(ch, rng)!);
+      ch = { ...ch, hope: 2, gold: { ...ch.gold, handfuls: 7 } };
+      while (ch.level > 1) {
+        const r = undoLevelUp(ch);
+        expect(r.cardsUnknown).toBe(false);
+        ch = r.character;
+        expect(characterProblems(ch), `${cls} at ${ch.level}`).toEqual([]);
+      }
+      expect({ adv: ch.advancements, exp: ch.experiences, cards: ch.cards, stage: ch.subclassStage, mc: ch.multiclass, marked: ch.markedTraits })
+        .toEqual({ adv: start.advancements, exp: start.experiences, cards: start.cards, stage: start.subclassStage, mc: start.multiclass, marked: start.markedTraits });
+      expect(ch.gold.handfuls).toBe(7);
+    }
+  });
+
+  it('an old level-up with no snapshot: advancements, Experience and subclass go back; the card is left to the player', () => {
+    const rng = seededRng(3);
+    let ch = createCharacter(guideInput('guardian', 'stalwart', { id: 'human' }, 'loreborne', rng));
+    ch = applyLevelUp(ch, randomLevelUp(ch, rng)!);
+    const { levelSnapshots: _, ...old } = ch;
+    const r = undoLevelUp(old as Character);
+    expect(r.cardsUnknown).toBe(true);
+    expect(r.character.level).toBe(1);
+    expect(r.character.advancements).toEqual([]);
+    expect(r.character.experiences.length).toBe(2);
   });
 });
 

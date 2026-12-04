@@ -3,7 +3,7 @@ import {
   cardById, classById, domainCards, rules, type Advancement, type DomainCard, type TraitId,
 } from '../data';
 import { accessibleDomains, derive, hasFeature, ownedCards, STAGES, tierOf } from './derive';
-import type { AdvancementChoice, AdvancementMark, Character, PermanentPicks } from './model';
+import type { AdvancementChoice, AdvancementMark, Character, LevelSnapshot, PermanentPicks, SubclassStage } from './model';
 
 export interface LevelUpChoices {
   /** Tier achievement at levels 2, 5 and 8: a new Experience at +2. */
@@ -278,9 +278,14 @@ export function applyLevelUp(ch: Character, choices: LevelUpChoices): Character 
   if (problems.length) throw new Error(`Invalid level up: ${problems.join(' ')}`);
   const level = ch.level + 1;
   const ach = achievementAt(level);
+  const snapshot: LevelSnapshot = {
+    advancements: ch.advancements, markedTraits: ch.markedTraits, experiences: ch.experiences, cards: ch.cards, picks: ch.picks,
+    subclassStage: ch.subclassStage, multiclass: ch.multiclass, companionPicks: ch.companion?.picks,
+  };
   let c: Character = {
     ...ch,
     level,
+    levelSnapshots: { ...(ch.levelSnapshots ?? {}), [level]: snapshot },
     markedTraits: ach?.clearMarkedTraits ? [] : ch.markedTraits,
     experiences: ach ? [...ch.experiences, { name: choices.newExperience!.trim() }] : ch.experiences,
   };
@@ -303,3 +308,42 @@ export function applyLevelUp(ch: Character, choices: LevelUpChoices): Character 
 }
 
 export { accessibleDomains };
+
+/**
+ * Undo the last level-up: back to the level before, with its choices as they were.
+ * Play state (Hit Points, Stress, Hope, gold, items, gear) is kept. Level-ups made
+ * before snapshots existed are undone from their advancement marks; their domain
+ * card isn't known, so `cardsUnknown` asks the player to remove it by hand.
+ */
+export function undoLevelUp(ch: Character): { character: Character; cardsUnknown: boolean } {
+  if (ch.level <= 1) return { character: ch, cardsUnknown: false };
+  const level = ch.level;
+  const snap = ch.levelSnapshots?.[level];
+  const { [level]: _, ...restSnaps } = ch.levelSnapshots ?? {};
+  let c: Character;
+  if (snap) {
+    c = {
+      ...ch, level: level - 1, levelSnapshots: restSnaps,
+      advancements: snap.advancements, markedTraits: snap.markedTraits, experiences: snap.experiences, cards: snap.cards,
+      picks: snap.picks, subclassStage: snap.subclassStage, multiclass: snap.multiclass,
+      companion: ch.companion ? { ...ch.companion, picks: snap.companionPicks } : ch.companion,
+    };
+  } else {
+    const here = ch.advancements.filter((a) => a.level === level);
+    const ach = achievementAt(level);
+    const stepBack = (s: SubclassStage, n: number): SubclassStage => STAGES[Math.max(0, STAGES.indexOf(s) - n)];
+    const traits = here.flatMap((a) => (a.choice.id === 'traits' ? a.choice.traits : []));
+    c = {
+      ...ch, level: level - 1, levelSnapshots: restSnaps,
+      advancements: ch.advancements.filter((a) => a.level !== level),
+      markedTraits: ch.markedTraits.filter((t) => !traits.includes(t)),
+      experiences: ach ? ch.experiences.slice(0, -1) : ch.experiences,
+      subclassStage: stepBack(ch.subclassStage, here.filter((a) => a.choice.id === 'subclass').length),
+      multiclass: here.some((a) => a.choice.id === 'multiclass') ? undefined : ch.multiclass,
+      companion: ch.companion ? { ...ch.companion, picks: (ch.companion.picks ?? []).filter((p) => p.level !== level) } : ch.companion,
+    };
+  }
+  const d = derive(c);
+  c = { ...c, hp: Math.min(c.hp, d.hitPoints), stress: Math.min(c.stress, d.stressSlots), hope: Math.min(c.hope, d.hopeSlots) };
+  return { character: c, cardsUnknown: !snap };
+}

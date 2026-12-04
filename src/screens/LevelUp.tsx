@@ -1,10 +1,11 @@
 import { Fragment, useMemo, useState } from 'react';
 import { back } from '../app/nav';
 import { saveCharacter, useStore } from '../app/store';
+import { toast } from '../app/toast';
 import { classById, classes, type Advancement, type DomainId, type TraitId } from '../data';
 import {
   companionPicks, hasCompanion, trainingAllowed, type CompanionPick,
-  achievementAt, advancementById, comboDieSize, advancementCapped, advancementsFor, applyLevelUp, derive, extraCardsFor, legalCards, levelUpProblems, slotFor, STAGES, subclassOf, tierOf, TRAIT_IDS,
+  achievementAt, undoLevelUp, advancementById, comboDieSize, advancementCapped, advancementsFor, applyLevelUp, derive, extraCardsFor, legalCards, levelUpProblems, slotFor, STAGES, subclassOf, tierOf, TRAIT_IDS,
   type AdvancementChoice, type AdvancementMark, type Character, type LevelUpChoices,
 } from '../rules';
 import { themeAttrs } from '../ui/Header';
@@ -49,6 +50,7 @@ export function LevelUp({ id }: { id: string }) {
   const [master, setMaster] = useState<number[]>([]);
   const [done, setDone] = useState<Character | null>(null);
   const [train, setTrain] = useState<CompanionPick[]>([]);
+  const [undoAsk, setUndoAsk] = useState(false);
   if (!ch) return null;
 
   const level = ch.level + 1;
@@ -120,7 +122,20 @@ export function LevelUp({ id }: { id: string }) {
   return (
     <div className="s" {...themeAttrs(ch)}>
       <Page title="Level up" onClose={back}>
-        <span className="s-feat-text" style={{ fontSize: 15 }}>Level {ch.level} → <b>Level {level}</b> · Tier {tier}</span>
+        <div className="s-row">
+          <span className="s-feat-text" style={{ fontSize: 15 }}>Level {ch.level} → <b>Level {level}</b> · Tier {tier}</span>
+          {ch.level > 1 && (undoAsk
+            ? <span style={{ display: 'flex', gap: 6 }}>
+                <button className="s-mini" onClick={() => setUndoAsk(false)}>Cancel</button>
+                <button className="s-mini solid" onClick={() => {
+                  const r = undoLevelUp(ch);
+                  saveCharacter(r.character);
+                  setUndoAsk(false); setPicks([]); setCard(''); setExtra([]); setTrain([]); setExp('');
+                  toast(r.cardsUnknown ? `Back to level ${r.character.level}. Remove the card you took at level ${ch.level} in Cards & vault.` : `Back to level ${r.character.level}: choose again.`);
+                }}>Undo level {ch.level}</button>
+              </span>
+            : <button className="s-mini" onClick={() => setUndoAsk(true)}>Undo level {ch.level}</button>)}
+        </div>
 
         {ach && (
           <section className="stack-8">

@@ -21,13 +21,18 @@ export function CardDock({ ch }: { ch: Character }) {
   if (!cards.length) return null;
   return (
     <>
-      <nav className="card-dock" aria-label="Loadout cards">
-        {cards.map((x) => (
-          <button key={x.id} className={`dock-card s-press ${open === x.id ? 'on' : ''}`} onClick={() => setOpen(open === x.id ? null : x.id)}>
-            <DomainIcon domain={x.domain} size={18} />
-            <span>{x.name}</span>
-          </button>
-        ))}
+      <nav className="card-fan" aria-label="Loadout cards" style={{ width: 96 + (cards.length - 1) * 58 }}>
+        {cards.map((x, i) => {
+          const mid = (cards.length - 1) / 2;
+          return (
+            <button key={x.id} className={`fan-card ${open === x.id ? 'on' : ''}`} aria-label={`${x.name} card`}
+              style={{ left: i * 58, zIndex: i + 1, transform: `rotate(${(i - mid) * 4}deg) translateY(${Math.abs(i - mid) * 4}px)` }}
+              onClick={() => setOpen(open === x.id ? null : x.id)}>
+              <span className="fan-top"><DomainIcon domain={x.domain} size={16} /><Recall cost={x.recallCost} size={22} /></span>
+              <span className="fan-name">{x.name}</span>
+            </button>
+          );
+        })}
       </nav>
       {c && (
         <>
