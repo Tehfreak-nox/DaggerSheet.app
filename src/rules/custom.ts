@@ -135,7 +135,7 @@ const CUSTOM: Record<string, Make> = {
   'sub:have-no-fear': () => [],
   'sub:conjure-shield': () => [],
   // ---- Ancestries and communities
-  'anc:elemental-breath': () => [{ kind: 'natural', trait: 'instinct', dice: { count: 'proficiency', sides: 8 }, type: 'magic', range: 'veryClose', label: 'Elemental Breath' }],
+  'anc:elemental-breath': () => [{ kind: 'natural', trait: 'instinct', dice: { count: 'proficiency', sides: 8 }, type: 'magic', range: 'very-close', label: 'Elemental Breath' }],
   'anc:long-tongue': () => [{ kind: 'natural', trait: 'finesse', dice: { count: 'proficiency', sides: 12 }, type: 'physical', cost: { stress: 1 }, range: 'close', label: 'Long Tongue' }],
   'anc:charge': () => [{ kind: 'pay', cost: { stress: 1 }, then: { kind: 'damage', count: 1, sides: 12, bonus: 0, type: 'physical', label: '1d12 physical' }, label: '1 Stress · 1d12 physical' }],
   'anc:unshakable': () => [],

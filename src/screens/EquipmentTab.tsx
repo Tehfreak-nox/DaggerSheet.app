@@ -27,6 +27,7 @@ export function EquipmentTab({ ch }: { ch: Character }) {
         <AdvDis id={ch.id} compact />
       </section>
       <CombatStrip ch={ch} />
+      <NaturalAttacks ch={ch} />
       <BeastAttack ch={ch} />
       <Weapons ch={ch} />
       <ArmorSection ch={ch} />
@@ -115,7 +116,6 @@ function Weapons({ ch }: { ch: Character }) {
         const a = attackProfile(ch, slot);
         return a ? row(slot, a) : null;
       })}
-      <NaturalAttacks ch={ch} />
       {ch.inventoryWeapons.length > 0 && (
         <div className="stack-6">
           <span className="s-label s-muted" style={{ fontSize: 12 }}>Inventory weapons · swap free at rest, else mark a Stress</span>
@@ -374,31 +374,23 @@ function NaturalAttacks({ ch }: { ch: Character }) {
     .filter((c): c is Extract<Control, { kind: 'natural' }> => c.kind === 'natural').map((c) => ({ e, c })));
   if (!list.length) return null;
   return (
-    <>
+    <section className="strip">
       {list.map(({ e, c }) => {
         const trait = c.trait === 'best' ? (Object.keys(d.traits) as TraitId[]).sort((x, y) => d.traits[y] - d.traits[x])[0] : c.trait;
         const n = c.dice.count === 'proficiency' ? d.proficiency : typeof c.dice.count === 'number' ? c.dice.count : 1;
         const dmg = `${n}d${c.dice.sides}${c.bonus ? `+${c.bonus}` : ''}`;
         return (
-          <article key={e.key + c.label} className="weapon">
-            <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <span className="s-label s-muted" style={{ fontSize: 12 }}>{e.name === c.label ? 'Feature attack' : e.name}</span>
-              <span className="s-feat-name" style={{ fontSize: 22, marginTop: -4 }}>{c.label}</span>
-              <span style={{ fontSize: 17 }}>{cap(trait)} {RANGE_NAMES[c.range ?? 'melee'] ?? c.range}</span>
-              {c.cost && <span className="s-muted" style={{ fontSize: 14 }}>Costs {costLabel(c.cost)}</span>}
-            </div>
-            <div className="weapon-btns">
-              <button className="s-btn solid s-press" disabled={!canPay(ch, c.cost)} onClick={() => naturalAttack(ch.id, c)} aria-label={`Hit roll 2d12 ${signed(d.traits[trait])}`}>
-                <span style={{ fontSize: 11, opacity: 0.75 }}>Hit</span><span className="s-num">{signed(d.traits[trait])}</span>
-              </button>
-              <button className="s-btn s-press" style={{ borderColor: 'var(--ink)', background: 'var(--surface)' }} onClick={() => naturalDamage(ch.id, c)} aria-label={`Damage roll ${dmg}`}>
-                <span style={{ fontSize: 11 }}>Damage</span><span className="s-num" style={{ fontSize: 19 }}>{dmg}</span>
-              </button>
-            </div>
-          </article>
+          <div key={e.key + c.label} className="strip-item feature-attack">
+            <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+              <span className="s-label strip-name" style={{ opacity: 1, fontSize: 13 }}>{c.label}</span>
+              <span className="s-muted" style={{ fontSize: 12 }}>{cap(trait)} · {RANGE_NAMES[c.range ?? 'melee'] ?? c.range}{c.cost ? ` · ${costLabel(c.cost)}` : ''}</span>
+            </span>
+            <button className="s-mini solid" disabled={!canPay(ch, c.cost)} onClick={() => naturalAttack(ch.id, c)} aria-label={`${c.label}: hit roll 2d12 ${signed(d.traits[trait])}`}>Hit {signed(d.traits[trait])}</button>
+            <button className="s-mini" onClick={() => naturalDamage(ch.id, c)} aria-label={`${c.label}: damage ${dmg}`}>{dmg}</button>
+          </div>
         );
       })}
-    </>
+    </section>
   );
 }
 

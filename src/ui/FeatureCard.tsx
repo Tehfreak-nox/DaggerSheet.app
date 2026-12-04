@@ -92,7 +92,7 @@ export function Controls({ ch, featureKey, name, text, skip = [], where = 'card'
   const moved = all.filter((c) => movesToResult(featureKey, c) || c.kind === 'natural');
   const controls = all.filter((c) => !moved.includes(c));
   const pointer = where === 'card' && moved.length
-    ? (moved.some((c) => c.kind === 'natural') ? 'Attack with it on the Equipment tab, with your weapons.' : place.onDamage ? 'On your damage results.' : 'On your attack results, when you hit.')
+    ? (moved.some((c) => c.kind === 'natural') ? 'Attack with it on the Equipment tab, above your weapons.' : place.onDamage ? 'On your damage results.' : 'On your attack results, when you hit.')
     : null;
   const uses = controls.filter((c): c is Extract<Control, { kind: 'uses' }> => c.kind === 'uses');
   const hopeDie = controls.find((c): c is Extract<Control, { kind: 'hopeDie' }> => c.kind === 'hopeDie');
