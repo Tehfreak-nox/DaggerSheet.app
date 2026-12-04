@@ -119,6 +119,8 @@ export interface LevelSnapshot {
   subclassStage: SubclassStage;
   multiclass?: Multiclass;
   companionPicks?: CompanionPick[];
+  /** The choices made at this level-up (to change them later). */
+  choices?: import('./levelUp').LevelUpChoices;
 }
 
 export interface Character {

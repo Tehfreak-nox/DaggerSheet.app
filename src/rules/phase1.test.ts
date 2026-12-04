@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { ancestries, classes, communities, loot, lootById, transformations } from '../data';
 import {
-  ACTIVE, ITEM_USE, characterProblems, undoLevelUp, dualityRoll, availableAdvancements, comboDieSize, trackReminders, companionStats, newCompanion, trainingAllowed, type CompanionPick, activeCtx, applyLevelUp, attackProfile, damageRoll, moveLimit, controlsFor, createCharacter, creationProblems, customControls, derive, endScene,
+  ACTIVE, ITEM_USE, baseForLevel, characterProblems, editLevel, undoLevelUp, dualityRoll, availableAdvancements, comboDieSize, trackReminders, companionStats, newCompanion, trainingAllowed, type CompanionPick, activeCtx, applyLevelUp, attackProfile, damageRoll, moveLimit, controlsFor, createCharacter, creationProblems, customControls, derive, endScene,
   inEffect, isActive, newSession, rest, seededRng, setActive, starving, type Character, type Control, type Rng,
 } from './index';
 import { guideInput, pick, randomLevelUp } from './simulate';
@@ -225,6 +225,37 @@ describe('undo a level-up', () => {
     expect(r.character.level).toBe(1);
     expect(r.character.advancements).toEqual([]);
     expect(r.character.experiences.length).toBe(2);
+  });
+});
+
+describe('change a past level', () => {
+  it('reopens level 3 with its choices; saving new ones keeps levels 4–6 and the play state', () => {
+    const rng = seededRng(77);
+    let ch = createCharacter(guideInput('guardian', 'stalwart', { id: 'human' }, 'loreborne', rng));
+    while (ch.level < 6) ch = applyLevelUp(ch, randomLevelUp(ch, rng)!);
+    ch = { ...ch, hope: 3, gold: { ...ch.gold, handfuls: 4 } };
+    const saved = ch.levelSnapshots![3].choices!;
+    const base = baseForLevel(ch, 3)!;
+    expect(base.level).toBe(2);
+    // Re-saving the same choices changes nothing.
+    const same = editLevel(ch, 3, saved);
+    expect(same.stoppedAt).toBeUndefined();
+    expect(same.character.advancements).toEqual(ch.advancements);
+    expect(same.character.cards).toEqual(ch.cards);
+    // New choices at level 3: try every legal set until one lets 4–6 replay.
+    let done = false;
+    for (let k = 0; k < 40 && !done; k++) {
+      const alt = randomLevelUp(base, seededRng(1000 + k))!;
+      const r = editLevel(ch, 3, alt);
+      if (r.stoppedAt) continue;
+      expect(r.character.level).toBe(6);
+      expect(r.character.advancements.filter((a) => a.level === 3).map((a) => a.choice)).toEqual(alt.advancements);
+      expect(r.character.advancements.filter((a) => a.level > 3)).toEqual(ch.advancements.filter((a) => a.level > 3));
+      expect(characterProblems(r.character)).toEqual([]);
+      expect(r.character.gold.handfuls).toBe(4);
+      done = true;
+    }
+    expect(done).toBe(true);
   });
 });
 

@@ -5,7 +5,7 @@ import { toast } from '../app/toast';
 import { classById, classes, type Advancement, type DomainId, type TraitId } from '../data';
 import {
   companionPicks, hasCompanion, trainingAllowed, type CompanionPick,
-  achievementAt, undoLevelUp, advancementById, comboDieSize, advancementCapped, advancementsFor, applyLevelUp, derive, extraCardsFor, legalCards, levelUpProblems, slotFor, STAGES, subclassOf, tierOf, TRAIT_IDS,
+  achievementAt, baseForLevel, editLevel, undoLevelUp, advancementById, comboDieSize, advancementCapped, advancementsFor, applyLevelUp, derive, extraCardsFor, legalCards, levelUpProblems, slotFor, STAGES, subclassOf, tierOf, TRAIT_IDS,
   type AdvancementChoice, type AdvancementMark, type Character, type LevelUpChoices,
 } from '../rules';
 import { themeAttrs } from '../ui/Header';
@@ -40,18 +40,107 @@ const SHORT: Record<Advancement['id'], string> = {
   subclass: 'Upgraded subclass card', proficiency: '+1 Proficiency (both slots)', multiclass: 'Multiclass (both slots)', comboDie: 'Combo Die +1 step',
 };
 
+/** Back from a saved advancement choice to the form's pick. */
+function fromChoice(c: AdvancementChoice): Pick {
+  const p = blank(c.id);
+  if (c.id === 'traits') p.traits = [...c.traits];
+  if (c.id === 'experiences') p.experiences = [...c.experiences];
+  if (c.id === 'domainCard') p.card = c.card;
+  if (c.id === 'multiclass') { p.mcClass = c.classId; p.mcDomain = c.domain; p.mcSub = c.subclassId; }
+  return p;
+}
+
+/**
+ * Level up: tabs for every level you've reached (from 2) and the next one. A past level opens with the
+ * choices you made then; change them and save, and the later levels are made again with their own choices.
+ */
 export function LevelUp({ id }: { id: string }) {
   const ch = useStore((s) => s.characters[id]);
-  const [exp, setExp] = useState('');
-  const [picks, setPicks] = useState<Pick[]>([]);
-  const [card, setCard] = useState('');
-  const [extra, setExtra] = useState<string[]>([]);
-  const [vitality, setVitality] = useState<('stress' | 'hitPoint' | 'thresholds')[]>([]);
-  const [master, setMaster] = useState<number[]>([]);
-  const [done, setDone] = useState<Character | null>(null);
-  const [train, setTrain] = useState<CompanionPick[]>([]);
-  const [undoAsk, setUndoAsk] = useState(false);
+  const next = ch && ch.level < 10 ? ch.level + 1 : null;
+  const [tab, setTab] = useState<number>(next ?? ch?.level ?? 2);
+  const [done, setDone] = useState<{ before: Character; after: Character } | null>(null);
   if (!ch) return null;
+  const tabs = [...Array.from({ length: Math.max(0, ch.level - 1) }, (_, i) => i + 2), ...(next ? [next] : [])];
+  const base = tab === next ? ch : baseForLevel(ch, tab);
+  const initial = tab === next ? undefined : ch.levelSnapshots?.[tab]?.choices;
+
+  if (done) return <LevelSummary before={done.before} after={done.after} />;
+  return (
+    <div className="s" {...themeAttrs(ch)}>
+      <Page title="Level up" onClose={back}>
+        {tabs.length > 1 && (
+          <div className="s-pills" role="tablist" aria-label="Levels" style={{ flexWrap: 'wrap' }}>
+            {tabs.map((l) => (
+              <button key={l} role="tab" aria-selected={tab === l} className={`s-pill ${tab === l ? 'on' : ''}`} style={{ minWidth: 40 }}
+                onClick={() => setTab(l)}>{l === next ? `${l} · next` : l}</button>
+            ))}
+          </div>
+        )}
+        {!base || (tab !== next && !initial) ? (
+          <section className="stack-8">
+            <span className="s-feat-text" style={{ fontSize: 15 }}>Level {tab} was chosen before the app kept a history of level-ups, so its choices can’t be opened here.</span>
+            <button className="s-btn s-press" onClick={() => {
+              let c = ch;
+              let unknown = false;
+              while (c.level >= tab) { const r = undoLevelUp(c); c = r.character; unknown = unknown || r.cardsUnknown; }
+              saveCharacter(c);
+              setTab(c.level + 1);
+              toast(unknown ? `Back to level ${c.level}. Remove the domain cards you took after it in Cards & vault.` : `Back to level ${c.level}.`);
+            }}>Go back to level {tab - 1} and choose again</button>
+          </section>
+        ) : (
+          <LevelUpForm key={`${tab}-${ch.level}`} ch={base} initial={initial} editing={tab !== next}
+            onSave={(choices) => {
+              if (tab === next) {
+                const after = applyLevelUp(ch, choices);
+                saveCharacter(after);
+                setDone({ before: ch, after });
+              } else {
+                const r = editLevel(ch, tab, choices);
+                saveCharacter(r.character);
+                toast(r.stoppedAt ? `Level ${tab} saved. Level ${r.stoppedAt}’s choices no longer fit: choose them again.` : `Level ${tab} saved.`);
+                setTab(r.stoppedAt ?? tab);
+              }
+            }} />
+        )}
+      </Page>
+    </div>
+  );
+}
+
+function LevelSummary({ before, after }: { before: Character; after: Character }) {
+  const d = derive(before);
+  const nd = derive(after);
+  return (
+    <div className="s" {...themeAttrs(after)}>
+      <Page title={`Level ${after.level}`} onClose={back} closeLabel="Done">
+        <div className="stack-10">
+          {[
+            ['Proficiency', `${d.proficiency} → ${nd.proficiency}`],
+            ['Thresholds', `${d.thresholds.major}/${d.thresholds.severe} → ${nd.thresholds.major}/${nd.thresholds.severe}`],
+            ['Hit Points', `${d.hitPoints} → ${nd.hitPoints}`],
+            ['Stress', `${d.stressSlots} → ${nd.stressSlots}`],
+            ['Evasion', `${d.evasion} → ${nd.evasion}`],
+            ['Subclass', `${cap(before.subclassStage)} → ${cap(after.subclassStage)}`],
+            ['Cards', `${before.cards.loadout.length + before.cards.vault.length} → ${after.cards.loadout.length + after.cards.vault.length}`],
+          ].map(([k, v]) => (
+            <div key={k} className="s-row" style={{ minHeight: 44, borderBottom: '1px solid var(--line)' }}><span>{k}</span><span className="s-label">{v}</span></div>
+          ))}
+          <button className="s-btn solid s-press" style={{ minHeight: 52 }} onClick={back}>Back to your sheet</button>
+        </div>
+      </Page>
+    </div>
+  );
+}
+
+function LevelUpForm({ ch, initial, editing, onSave }: { ch: Character; initial?: LevelUpChoices; editing: boolean; onSave: (c: LevelUpChoices) => void }) {
+  const [exp, setExp] = useState(initial?.newExperience ?? '');
+  const [picks, setPicks] = useState<Pick[]>(initial?.advancements.map(fromChoice) ?? []);
+  const [card, setCard] = useState(initial?.domainCard ?? '');
+  const [extra, setExtra] = useState<string[]>(initial?.extraCards ?? []);
+  const [vitality, setVitality] = useState<('stress' | 'hitPoint' | 'thresholds')[]>(initial?.picks?.vitality ?? []);
+  const [master, setMaster] = useState<number[]>(initial?.picks?.masterOfTheCraft?.experiences ?? []);
+  const [train, setTrain] = useState<CompanionPick[]>(initial?.train ?? []);
 
   const level = ch.level + 1;
   const tier = tierOf(level);
@@ -64,6 +153,7 @@ export function LevelUp({ id }: { id: string }) {
     domainCard: card,
     extraCards: extra,
     picks: { ...(vitality.length ? { vitality } : {}), ...(master.length ? { masterOfTheCraft: { experiences: master } } : {}) },
+    train: train.length ? train : undefined,
   };
   // Companion training: picks this level-up must make (an upgraded subclass card here can add Expert or Advanced Training).
   const stageAfter = picks.some((p) => p.id === 'subclass') ? STAGES[Math.min(2, STAGES.indexOf(ch.subclassStage) + 1)] : ch.subclassStage;
@@ -82,30 +172,6 @@ export function LevelUp({ id }: { id: string }) {
     ? { ...ch, multiclass: { classId: mcPick.mcClass, domain: mcPick.mcDomain as DomainId, subclassId: mcPick.mcSub, level } }
     : ch;
 
-  if (done) {
-    const nd = derive(done);
-    return (
-      <div className="s" {...themeAttrs(done)}>
-        <Page title={`Level ${done.level}`} onClose={back} closeLabel="Done">
-          <div className="stack-10">
-            {[
-              ['Proficiency', `${d.proficiency} → ${nd.proficiency}`],
-              ['Thresholds', `${d.thresholds.major}/${d.thresholds.severe} → ${nd.thresholds.major}/${nd.thresholds.severe}`],
-              ['Hit Points', `${d.hitPoints} → ${nd.hitPoints}`],
-              ['Stress', `${d.stressSlots} → ${nd.stressSlots}`],
-              ['Evasion', `${d.evasion} → ${nd.evasion}`],
-              ['Subclass', `${cap(ch.subclassStage)} → ${cap(done.subclassStage)}`],
-              ['Cards', `${ch.cards.loadout.length + ch.cards.vault.length} → ${done.cards.loadout.length + done.cards.vault.length}`],
-            ].map(([k, v]) => (
-              <div key={k} className="s-row" style={{ minHeight: 44, borderBottom: '1px solid var(--line)' }}><span>{k}</span><span className="s-label">{v}</span></div>
-            ))}
-            <button className="s-btn solid s-press" style={{ minHeight: 52 }} onClick={back}>Back to your sheet</button>
-          </div>
-        </Page>
-      </div>
-    );
-  }
-
   const toggle = (a: Advancement) => {
     const mine = picks.filter((p) => p.id === a.id);
     // Tapping a chosen option removes it; otherwise add it if there's room.
@@ -120,22 +186,8 @@ export function LevelUp({ id }: { id: string }) {
   const edit = (i: number, p: Partial<Pick>) => setPicks(picks.map((x, j) => (j === i ? { ...x, ...p } : x)));
 
   return (
-    <div className="s" {...themeAttrs(ch)}>
-      <Page title="Level up" onClose={back}>
-        <div className="s-row">
-          <span className="s-feat-text" style={{ fontSize: 15 }}>Level {ch.level} → <b>Level {level}</b> · Tier {tier}</span>
-          {ch.level > 1 && (undoAsk
-            ? <span style={{ display: 'flex', gap: 6 }}>
-                <button className="s-mini" onClick={() => setUndoAsk(false)}>Cancel</button>
-                <button className="s-mini solid" onClick={() => {
-                  const r = undoLevelUp(ch);
-                  saveCharacter(r.character);
-                  setUndoAsk(false); setPicks([]); setCard(''); setExtra([]); setTrain([]); setExp('');
-                  toast(r.cardsUnknown ? `Back to level ${r.character.level}. Remove the card you took at level ${ch.level} in Cards & vault.` : `Back to level ${r.character.level}: choose again.`);
-                }}>Undo level {ch.level}</button>
-              </span>
-            : <button className="s-mini" onClick={() => setUndoAsk(true)}>Undo level {ch.level}</button>)}
-        </div>
+    <>
+        <span className="s-feat-text" style={{ fontSize: 15 }}>Level {ch.level} → <b>Level {level}</b> · Tier {tier}{editing ? ' · your choices then' : ''}</span>
 
         {ach && (
           <section className="stack-8">
@@ -230,16 +282,10 @@ export function LevelUp({ id }: { id: string }) {
 
         {problems.length > 0 && <p className="callout" role="status">{problems[0]}</p>}
         <button className="s-btn solid s-press" style={{ minHeight: 52 }} disabled={problems.length > 0}
-          onClick={() => {
-            let next = applyLevelUp(ch, choices);
-            if (next.companion && train.length) next = { ...next, companion: { ...next.companion, picks: [...companionPicks(next.companion), ...train.slice(0, trainNeed)] } };
-            saveCharacter(next);
-            setDone(next);
-          }}>
-          Level up to {level}
+          onClick={() => onSave({ ...choices, train: train.length ? train.slice(0, trainNeed) : undefined })}>
+          {editing ? `Save level ${level}` : `Level up to ${level}`}
         </button>
-      </Page>
-    </div>
+    </>
   );
 }
 

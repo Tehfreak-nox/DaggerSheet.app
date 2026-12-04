@@ -3,7 +3,7 @@ import {
   cardById, classById, domainCards, rules, type Advancement, type DomainCard, type TraitId,
 } from '../data';
 import { accessibleDomains, derive, hasFeature, ownedCards, STAGES, tierOf } from './derive';
-import type { AdvancementChoice, AdvancementMark, Character, LevelSnapshot, PermanentPicks, SubclassStage } from './model';
+import type { AdvancementChoice, AdvancementMark, Character, CompanionPick, LevelSnapshot, PermanentPicks, SubclassStage } from './model';
 
 export interface LevelUpChoices {
   /** Tier achievement at levels 2, 5 and 8: a new Experience at +2. */
@@ -18,6 +18,8 @@ export interface LevelUpChoices {
   extraCards?: string[];
   /** Picks for cards that ask for them (Vitality, Master of the Craft). */
   picks?: PermanentPicks;
+  /** Companion training options marked at this level (Beastbound). */
+  train?: CompanionPick[];
 }
 
 /** Brawler's Combo Die step: one slot in each of tiers 2, 3 and 4 ("once per tier"). */
@@ -280,7 +282,7 @@ export function applyLevelUp(ch: Character, choices: LevelUpChoices): Character 
   const ach = achievementAt(level);
   const snapshot: LevelSnapshot = {
     advancements: ch.advancements, markedTraits: ch.markedTraits, experiences: ch.experiences, cards: ch.cards, picks: ch.picks,
-    subclassStage: ch.subclassStage, multiclass: ch.multiclass, companionPicks: ch.companion?.picks,
+    subclassStage: ch.subclassStage, multiclass: ch.multiclass, companionPicks: ch.companion?.picks, choices,
   };
   let c: Character = {
     ...ch,
@@ -303,6 +305,7 @@ export function applyLevelUp(ch: Character, choices: LevelUpChoices): Character 
     };
   }
   if (choices.picks) c = { ...c, picks: { ...c.picks, ...choices.picks } };
+  if (choices.train?.length && c.companion) c = { ...c, companion: { ...c.companion, picks: [...(c.companion.picks ?? c.companion.options?.map((o) => ({ option: o, level: 0 })) ?? []), ...choices.train] } };
   derive(c);
   return c;
 }
@@ -346,4 +349,50 @@ export function undoLevelUp(ch: Character): { character: Character; cardsUnknown
   const d = derive(c);
   c = { ...c, hp: Math.min(c.hp, d.hitPoints), stress: Math.min(c.stress, d.stressSlots), hope: Math.min(c.hope, d.hopeSlots) };
   return { character: c, cardsUnknown: !snap };
+}
+
+/** The character as it was just before reaching `level` (choices then; play state now), or null if that level-up has no saved history. */
+export function baseForLevel(ch: Character, level: number): Character | null {
+  const snap = ch.levelSnapshots?.[level];
+  if (!snap || level < 2 || level > ch.level) return null;
+  const snaps = Object.fromEntries(Object.entries(ch.levelSnapshots ?? {}).filter(([k]) => Number(k) < level));
+  return {
+    ...ch, level: level - 1, levelSnapshots: snaps,
+    advancements: snap.advancements, markedTraits: snap.markedTraits, experiences: snap.experiences, cards: snap.cards,
+    picks: snap.picks, subclassStage: snap.subclassStage, multiclass: snap.multiclass,
+    companion: ch.companion ? { ...ch.companion, picks: snap.companionPicks } : ch.companion,
+  };
+}
+
+/**
+ * Change the choices made at a past level, then make the later level-ups again with their own saved choices.
+ * Play state (Hit Points, Stress, Hope, gold, items, gear, how you arranged your cards) is kept.
+ * If a later level-up no longer fits (say its slot was taken by the new choice), it stops there:
+ * `stoppedAt` is that level, and the character is left one level below it to choose again.
+ */
+export function editLevel(ch: Character, level: number, choices: LevelUpChoices): { character: Character; stoppedAt?: number } {
+  const base = baseForLevel(ch, level);
+  if (!base) throw new Error(`No saved history for level ${level}.`);
+  let c = applyLevelUp(base, choices);
+  let stoppedAt: number | undefined;
+  for (let m = level + 1; m <= ch.level; m++) {
+    const saved = ch.levelSnapshots?.[m]?.choices;
+    if (!saved || levelUpProblems(c, saved).length) { stoppedAt = m; break; }
+    c = applyLevelUp(c, saved);
+  }
+  // Keep the player's card arrangement for cards they still have; new ones go where the level-up put them.
+  const have = new Set([...c.cards.loadout, ...c.cards.vault]);
+  const loadout = ch.cards.loadout.filter((x) => have.has(x));
+  const vault = ch.cards.vault.filter((x) => have.has(x));
+  for (const x of c.cards.loadout) if (!loadout.includes(x) && !vault.includes(x)) (loadout.length < rules.caps.loadout ? loadout : vault).push(x);
+  for (const x of c.cards.vault) if (!loadout.includes(x) && !vault.includes(x)) vault.push(x);
+  let out: Character = {
+    ...ch, level: c.level, levelSnapshots: c.levelSnapshots, advancements: c.advancements, markedTraits: c.markedTraits,
+    experiences: c.experiences, cards: { loadout, vault }, subclassStage: c.subclassStage, multiclass: c.multiclass,
+    picks: { ...ch.picks, vitality: c.picks.vitality, masterOfTheCraft: c.picks.masterOfTheCraft },
+    companion: ch.companion ? { ...ch.companion, picks: c.companion?.picks } : ch.companion,
+  };
+  const d = derive(out);
+  out = { ...out, hp: Math.min(out.hp, d.hitPoints), stress: Math.min(out.stress, d.stressSlots), hope: Math.min(out.hope, d.hopeSlots) };
+  return { character: out, stoppedAt };
 }
