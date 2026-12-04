@@ -259,6 +259,22 @@ describe('change a past level', () => {
   });
 });
 
+describe('GM Fear and the cards that read it', () => {
+  it('Avatar of Terror adds a d6 per Fear; Umbral Veil fills to the Fear; Dread-Touched adds the Fear', () => {
+    const w = { ...make('warlock', 'pact-of-the-wrathful'), gmFear: 4 };
+    expect(ACTIVE['card:dread-avatar-of-terror'].damageDice!(activeCtx(w, 'card:dread-avatar-of-terror'))).toEqual([{ count: 4, sides: 6 }]);
+    const veil = customControls(w, 'card:dread-umbral-veil', []).find((c) => c.kind === 'tokens');
+    expect(veil && veil.kind === 'tokens' && veil.source).toEqual({ fixed: 4 });
+    expect(customControls(w, 'card:dread-dread-touched', []).some((c) => c.kind === 'arm' && 'roll' in c.effect && c.effect.roll === 4)).toBe(true);
+  });
+
+  it('Voice of Reason: +1 Proficiency once every Stress slot is marked', () => {
+    const s = make('seraph', 'winged-sentinel');
+    const v = { ...s, cards: { ...s.cards, loadout: [...s.cards.loadout, 'splendor-voice-of-reason'] } };
+    expect(derive({ ...v, stress: derive(v).stressSlots }).proficiency).toBe(derive(v).proficiency + 1);
+  });
+});
+
 describe('Contacts Everywhere', () => {
   it('+3 goes on the Hope Die or the Fear Die; the total is the same, the outcome can change', () => {
     const a = dualityRoll({ label: 'x', modifiers: [], hopeBonus: 3 }, seededRng(4));

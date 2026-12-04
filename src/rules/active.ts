@@ -15,6 +15,8 @@ export interface ActiveCtx {
   level: number;
   /** Options chosen when it was switched on. */
   opts: string[];
+  /** Fear in the GM's pool, as tracked on the sheet. */
+  fear: number;
   /** A subclass or class feature you have ("elemental-dominion"). */
   has: (featureId: string) => boolean;
 }
@@ -48,6 +50,8 @@ export interface ActiveDef {
   noArmorSlots?: boolean;
   /** Extra dice on your damage rolls while it's on (Patron's Fury). */
   damageDice?: (ctx: ActiveCtx) => { count: number; sides: number }[];
+  /** Advantage on your attack rolls while it's on (Shadowhunter). */
+  attackAdvantage?: boolean;
   /** Dice added to your attack rolls while it's on (Wolf Form). */
   attackDice?: (ctx: ActiveCtx) => { count: number; sides: number }[];
   /** Ends when you roll with Fear (Lionheart Tonic). */
@@ -83,8 +87,19 @@ export const ACTIVE: Record<string, ActiveDef> = {
     effects: () => [{ stat: 'damage', value: 10 }],
   },
   'card:dread-avatar-of-terror': {
-    note: 'A 1d6 bonus to damage rolls for each Fear in the GM’s pool; you spend a Hope before each action roll.', ends: 'manual', hopeBeforeRoll: true,
+    note: ({ fear }) => `+${fear}d6 damage (a d6 per Fear in the GM’s pool); you spend a Hope before each action roll.`, ends: 'manual', hopeBeforeRoll: true,
+    damageDice: ({ fear }) => (fear > 0 ? [{ count: fear, sides: 6 }] : []),
     effects: () => [],
+  },
+  'card:midnight-shadowhunter': {
+    ends: 'manual', start: 'In shadow or low light', attackAdvantage: true,
+    note: '+1 Evasion and advantage on your attack rolls while you’re in low light or darkness.',
+    effects: () => [{ stat: 'evasion', value: 1 }],
+  },
+  'card:sage-sage-touched': {
+    ends: 'manual', start: 'In a natural place',
+    note: '+2 to your Spellcast Rolls while you’re in a natural environment.',
+    effects: () => [{ stat: 'spellcast', value: 2 }],
   },
   'card:splendor-overwhelming-aura': {
     note: 'Your Presence equals your Spellcast trait until your next long rest.', ends: 'longRest',

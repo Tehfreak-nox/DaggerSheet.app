@@ -225,6 +225,8 @@ function ControlButton({ ch, c, name, featureKey, tokenKey, use }: { ch: Charact
         done={() => { done?.(); if (c.gain) updateCharacter(ch.id, (x) => withGain(x, c.gain!)); toast(`${name}: ${c.label.split(' · ')[0]}.`); }} />;
     case 'gain':
       return <GainButton ch={ch} c={c} name={name} spent={spent} done={done} />;
+    case 'forage':
+      return <button className="s-mini solid" onClick={() => forage(ch)}>{c.label}</button>;
     case 'natural':
       return <button className="s-mini solid" disabled={!canPay(ch, c.cost)} onClick={() => naturalAttack(ch.id, c)}>{`Attack · ${c.label}`}</button>;
     default:
@@ -731,4 +733,15 @@ function Tokens({ ch, k, source, label, max: cap }: { ch: Character; k: string; 
       {have > 0 && !('manual' in source) && <button className="s-mini" onClick={() => setTo(0)}>Clear</button>}
     </div>
   );
+}
+
+const FORAGE = ['A unique food (clear 2 Stress)', 'A beautiful relic (gain 2 Hope)', 'An arcane rune (+2 to a Spellcast Roll)', 'A healing vial (clear 2 Hit Points)', 'A luck charm (reroll any die)'];
+
+/** Forager: roll a d6 on the card's table; the find goes into your inventory (on a 6, choose one). */
+function forage(ch: Character) {
+  const v = dice('Forager', 1, 6);
+  if (v === 6) { toast('Forager: a 6, so choose one of the five finds with your GM and add it under Items.'); return; }
+  const name = `Foraged: ${FORAGE[v - 1]}`;
+  updateCharacter(ch.id, (x) => ({ ...x, items: [...x.items, { id: `forage-${Date.now()}`, name, qty: 1 }] }));
+  toast(`${name}: added to your items.`);
 }

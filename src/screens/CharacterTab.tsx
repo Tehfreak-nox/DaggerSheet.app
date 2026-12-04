@@ -119,6 +119,13 @@ export function CharacterTab({ ch }: { ch: Character }) {
           <Track label="Hope" value={ch.hope} max={d.hopeSlots} total={d.hopeSlots} size={28} onChange={(v) => set((c) => ({ ...c, hope: v }))} />
           <Scars ch={ch} />
         </div>
+        {/* The GM's Fear pool, as you track it: rolls with Fear add one; cards like Avatar of Terror read it. */}
+        <div className="fear-count" role="group" aria-label="The GM's Fear">
+          <span className="s-label" style={{ fontSize: 13 }}>GM’s Fear</span>
+          <button className="s-mini" aria-label="One less Fear" disabled={!(ch.gmFear ?? 0)} onClick={() => set((c) => ({ ...c, gmFear: Math.max(0, (c.gmFear ?? 0) - 1) }))}>−</button>
+          <span className="s-num" style={{ fontSize: 20, minWidth: 22, textAlign: 'center' }}>{ch.gmFear ?? 0}</span>
+          <button className="s-mini" aria-label="One more Fear" disabled={(ch.gmFear ?? 0) >= 12} onClick={() => set((c) => ({ ...c, gmFear: Math.min(12, (c.gmFear ?? 0) + 1) }))}>+</button>
+        </div>
         {hopeFull && <p className="callout" role="status">Your Hope is full: spend it before your next roll with Hope, or that Hope is lost.</p>}
         <span className="s-muted" style={{ fontSize: 14, lineHeight: 1.4 }}>Spend 1 Hope to use an Experience or help an ally. Spend 3 Hope for a Tag Team Roll with an ally.</span>
         <div className="hope-feature">

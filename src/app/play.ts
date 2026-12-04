@@ -474,6 +474,8 @@ export function actionRoll(id: string, title: string, modifiers: RollModifier[],
   ].filter((m) => m.value !== 0 || m.label !== 'Bonus to action rolls');
   let advantage = a.advantage;
   if (rollArms.some((x) => x.roll!.advantage)) advantage = advantage === 'disadvantage' ? 'none' : 'advantage';
+  // Lasting effects that give advantage on attacks (Shadowhunter).
+  if (o.attack && (ch.active ?? []).some((k) => ACTIVE[k]?.attackAdvantage)) advantage = advantage === 'disadvantage' ? 'none' : 'advantage';
   // Lasting effects that give disadvantage (Retract).
   for (const k of ch.active ?? []) if (ACTIVE[k]?.disadvantage && !o.reaction) { advantage = advantage === 'advantage' ? 'none' : 'disadvantage'; notes.push(`${activeName(ch, k)}: disadvantage.`); }
   // Vampire with no Feed tokens: disadvantage on action and reaction rolls.
@@ -509,6 +511,8 @@ export function actionRoll(id: string, title: string, modifiers: RollModifier[],
     updateCharacter(id, (c) => ({ ...c, uses: { ...c.uses, [x.key]: next > x.sides ? 0 : next } }));
     effects.push(next > x.sides ? `${x.label}: the die would go past ${x.sides}, so it ends.` : `${x.label} goes up to ${next}.`);
   }
+  // The GM's Fear pool, as tracked on the sheet: a roll with Fear gives the GM a Fear.
+  if (result.outcome === 'fear' && !o.reaction) updateCharacter(id, (c) => ({ ...c, gmFear: Math.min(12, (c.gmFear ?? 0) + 1) }));
   // Seaborne "Know the Tide": "When you roll with Fear, place a token on your community card" (up to your level).
   if (result.outcome === 'fear' && !o.reaction && ch.communityId === 'seaborne') {
     const tk = 'tokens:com:know-the-tide';
@@ -589,7 +593,11 @@ function rescore(label: string, result: DualityResult, note: string, cost?: Cost
     if (!canPay(base, cost)) { toast(needText(cost)); return; }
     base = withCost(base, cost);
   }
-  const after = r.reaction ? base : applyOutcome(base, result);
+  let after = r.reaction ? base : applyOutcome(base, result);
+  // Keep the GM's Fear count in step when a reroll or swap changes Fear into Hope (or back).
+  if (!r.reaction && (r.result.outcome === 'fear') !== (result.outcome === 'fear')) {
+    after = { ...after, gmFear: Math.max(0, Math.min(12, (after.gmFear ?? 0) + (result.outcome === 'fear' ? 1 : -1))) };
+  }
   updateCharacter(id, () => (useKey ? { ...after, uses: { ...after.uses, [useKey]: (after.uses[useKey] ?? 0) + 1 } } : after));
   if (r.attack) set({ crit: { ...state.crit, [id]: result.outcome === 'critical' } });
   set({ lastFear: { ...state.lastFear, [id]: result.fear } });

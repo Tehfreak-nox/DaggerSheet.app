@@ -180,6 +180,7 @@ export function activeCtx(ch: Character, key: string, traits: Record<TraitId, nu
     tier: tierOf(ch.level),
     level: ch.level,
     opts: ch.activeOpts?.[key] ?? [],
+    fear: ch.gmFear ?? 0,
     has: (id) => hasFeature(ch, id),
   };
 }
@@ -377,7 +378,9 @@ export function derive(ch: Character): Derived {
     stressSlots,
     // Companion "Light in the Dark": an additional Hope slot.
     hopeSlots: Math.max(0, rules.caps.hope - (ch.scars ?? 0) + (hasFeature(ch, 'companion') && [...(ch.companion?.picks ?? []).map((p) => p.option), ...(ch.companion?.options ?? [])].includes('light-in-the-dark') ? 1 : 0)),
-    proficiency: Math.max(1, Math.min(rules.caps.proficiency, proficiency + sum('proficiency'))),
+    // Voice of Reason: "When all of your Stress slots are marked, you gain a +1 bonus to your Proficiency for damage rolls."
+    proficiency: Math.max(1, Math.min(rules.caps.proficiency, proficiency + sum('proficiency')
+      + (ch.cards.loadout.includes('splendor-voice-of-reason') && ch.stress >= stressSlots ? 1 : 0))),
     spellcastTraits: spellTraits,
     spellcast,
     experiences: ch.experiences.map((e, i) => ({ name: e.name, value: exp[i] })),

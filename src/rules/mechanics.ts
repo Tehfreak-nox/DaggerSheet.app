@@ -89,6 +89,8 @@ export type Control =
   | { kind: 'pickNumber'; field: 'strangePatterns'; min: number; max: number; label: string }
   /** Choose a die size kept on the sheet (Combo Die). */
   | { kind: 'pickDie'; field: 'comboDie'; options: number[]; label: string }
+  /** Forager: roll a d6 on the card's table and add the find to your inventory. */
+  | { kind: 'forage'; label: string }
   /** Channel Raw Power: put a loadout card in the vault for Hope or damage. */
   | { kind: 'channelRaw'; label: string }
   /** An attack that isn't a weapon (Fangs, Elemental Breath, Long Tongue). */

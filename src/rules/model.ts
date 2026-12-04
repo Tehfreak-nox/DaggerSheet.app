@@ -180,6 +180,8 @@ export interface Character {
   levelSnapshots?: Record<number, LevelSnapshot>;
   /** Reanimated "Won't Stay Dead": Hit Points marked for good (they can't be cleared). */
   permanentHp?: number;
+  /** The GM's Fear pool as the player tracks it (cards like Avatar of Terror read it). */
+  gmFear?: number;
   /** A chosen Transformation (SRD pp. 42–45), by id. */
   transformation?: string;
   /** Track coins in the gold section (optional rule). */

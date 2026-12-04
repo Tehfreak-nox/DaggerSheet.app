@@ -295,3 +295,5 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .hit-ends { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
 .hit-end { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 1.3; }
 .hit-end .s-mini { min-height: 32px; min-width: 52px; font-size: 12px; flex: none; }
+.fear-count { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.fear-count .s-mini { min-width: 36px; min-height: 36px; font-size: 18px; padding: 0; }

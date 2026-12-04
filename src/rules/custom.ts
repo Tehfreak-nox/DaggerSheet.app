@@ -139,6 +139,36 @@ const CUSTOM: Record<string, Make> = {
   'anc:unshakable': () => [],
   'anc:retract': () => [],
   'anc:eye-of-the-storm': () => [],
+  // ---- Domain cards that read the GM's Fear or need a choice
+  // Avatar of Terror: the Stress switches it on; the Hope before each action roll is taken for you.
+  'card:dread-avatar-of-terror': (_ch, parsed) => parsed.filter((c) => c.kind !== 'hope'),
+  'card:dread-dread-touched': (ch, parsed) => [...parsed,
+    { kind: 'arm', effect: { roll: ch.gmFear ?? 0 }, once: 'rest', label: `+${ch.gmFear ?? 0} to the roll (the GM’s Fear)` }],
+  'card:dread-umbral-veil': (ch) => [
+    { kind: 'uses', scope: 'rest', max: 1, label: 'Once per rest' },
+    { kind: 'tokens', source: { fixed: ch.gmFear ?? 0 }, label: `Tokens (the GM’s Fear: ${ch.gmFear ?? 0})` },
+    { kind: 'stress', n: 1, once: 'rest', label: 'Mark 1 Stress' },
+    { kind: 'scaled', unit: 'tokens', min: 1, note: 'the attack roll against you gets −1 per token', label: 'Spend tokens · −1 to their attack each' },
+  ],
+  'card:grace-words-of-discord': (_ch, parsed) => [...parsed, { kind: 'arm', effect: { roll: -5 }, label: 'Same target again · −5' }],
+  'card:grace-copycat': () => [
+    { kind: 'uses', scope: 'longRest', max: 1, label: 'Once per long rest' },
+    { kind: 'scaled', unit: 'hope', min: 1, max: 4, once: 'longRest', note: 'half the copied card’s level, rounded up', label: 'Spend Hope' },
+  ],
+  'card:sage-fane-of-the-wilds': (ch) => {
+    const sage = [...ch.cards.loadout, ...ch.cards.vault].filter((id) => id.startsWith('sage-')).length;
+    return [
+      { kind: 'tokens', source: { fixed: sage }, label: `Tokens (${sage} Sage cards)` },
+      { kind: 'scaled', unit: 'tokens', min: 1, flat: 1, toRoll: true, label: 'Spend tokens · +1 to the Spellcast Roll each' },
+    ];
+  },
+  'card:sage-forager': () => [{ kind: 'forage', label: 'Forage (downtime) · d6' }],
+  'card:grace-grace-touched': () => [{ kind: 'gain', gain: { armor: -1 }, label: 'Mark an Armor Slot instead of a Stress' }],
+  // "Once per rest, you can double your Agility or Instinct when making a roll that uses that trait" (adds the trait once more).
+  'card:sage-sage-touched': (ch, parsed) => [...parsed,
+    { kind: 'arm', effect: { traitRoll: 'agility', value: Math.max(0, derive(ch).traits.agility) }, once: 'rest', label: 'Double your Agility' },
+    { kind: 'arm', effect: { traitRoll: 'instinct', value: Math.max(0, derive(ch).traits.instinct) }, once: 'rest', label: 'Double your Instinct' },
+  ],
   // ---- Items you carry (keyed by the Equipment page: "gear:item-<id>")
   'gear:item-piercing-arrows': (ch) => [
     { kind: 'uses', scope: 'rest', max: 3, label: 'Three times per rest' },

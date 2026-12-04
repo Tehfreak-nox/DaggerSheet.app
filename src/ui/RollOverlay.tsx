@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  addDamageDice, addDieToRoll, addToDamage, addToDie, addToRoll, applyFromResult, closeRoll, comboStrike, doubleDamageDie, doubleDamageTotal,
+  addDamageDice, addDieToRoll, toggleAdvantage, addToDamage, addToDie, addToRoll, applyFromResult, closeRoll, comboStrike, doubleDamageDie, doubleDamageTotal,
   lastFearDie, makeItCritical, makeItHope, maxOneDamageDie, onesToMax, pay, rerollDamage, rerollDuality, rerollFearDie, rerollHopeDie, resourceOf,
   armedFor, canPay, spendHeld, swapDuality, takePoolDie, toggleArm, usePlay, withGain, type RollView,
 } from '../app/play';
@@ -153,6 +153,10 @@ function Followups({ r, ch, picked, setPicked, picking, setPicking }: {
     if (r.attack && fear && has('face-your-fear') && !used('Face Your Fear')) {
       const n = has('have-no-fear') ? 3 : has('fueled-by-fear') ? 2 : 1;
       btn('fyf', `Face Your Fear · +${n}d10 magic damage`, () => { toggleArm(ch.id, { key: 'sub:face-your-fear', label: `Face Your Fear +${n}d10`, effect: { damageDice: { count: n, sides: 10 } } }); applyFromResult('Face Your Fear', (c) => c, undefined, `Face Your Fear: +${n}d10 armed for the damage.`); });
+    }
+    // Inevitable: "When you fail an action roll, your next action roll has advantage."
+    if (ch.cards.loadout.includes('valor-inevitable') && !r.reaction && !used('Inevitable')) {
+      btn('inev', 'Failed? Inevitable · advantage on your next roll', () => { applyFromResult('Inevitable', (c) => c, undefined, 'Inevitable: your next action roll has advantage.'); toggleAdvantage(ch.id, 'advantage'); });
     }
     // Contacts Everywhere: after you see the dice, put +3 on the Hope Die or the Fear Die (a use of the feature).
     if (has('contacts-everywhere') && !r.reaction && !used('Contacts Everywhere')) {

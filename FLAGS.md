@@ -48,10 +48,10 @@ Each of these is a reading of the SRD that the engine currently implements. Each
 
 Every card and feature text is read by `src/rules/mechanics.ts` with one set of rules (see the comment at its top; `mechanics.test.ts` pins the result for the cards reviewed). These don't fit the rules and are handled partly or left to you:
 
-- **Need the GM's Fear count:** Avatar of Terror (+1d6 damage per Fear; the app only takes its Hope before each action roll), Dread-Touched (bonus = Fear), Umbral Veil (tokens = Fear, counted by hand), Night Terror (d6s = stolen Fear, amount picker).
-- **Offered on every result; tap only when it applies:** Glancing Blow (on a missed attack), Endless Charisma and Heart of a Poet (rolls to persuade), Nemesis swap (against your Prioritized target), Fearless / Freeborne / Stealth Expertise (rolls with Fear).
-- **Reminder only:** Champion's Edge "target marks an additional Hit Point"; Splintering Strike and Deathrun damage split between targets.
-- **Not tracked:** Words of Discord (−5 when recast on the same target), Copycat (Hope = half the copied card's level), Fane of the Wilds (spend tokens after the roll; token count = your Sage cards), Forager (rolls the d6, doesn't look up the table), Grace-Touched and Splendor-Touched (paying with Armor Slots, Stress or Hope instead), Shadowhunter, Sage-Touched (+2 Spellcast in nature), Voice of Reason (+1 Proficiency with all Stress marked), Inevitable.
+- **The GM's Fear** is tracked on the sheet (under Hope, + and −; rolls with Fear add one). Avatar of Terror, Dread-Touched and Umbral Veil read it. Night Terror's stolen Fear is still subtracted by hand.
+- **Offered on every result; tap only when it applies:** Glancing Blow (on a missed attack), Endless Charisma and Heart of a Poet (rolls to persuade), Nemesis swap (against your Prioritized target), Fearless / Freeborne / Stealth Expertise (rolls with Fear), Inevitable (on a failed roll).
+- **Reminder only:** Champion's Edge "target marks an additional Hit Point"; Splintering Strike and Deathrun damage split between targets; Splendor-Touched's "mark Stress or spend Hope instead of Hit Points".
+- **Handled with a button or a toggle:** Words of Discord (−5 on the same target), Copycat (Hope picker), Fane of the Wilds (tokens = your Sage cards), Forager (rolls the table, adds the find to Items), Grace-Touched (Armor Slot instead of Stress), Shadowhunter and Sage-Touched (toggles), Voice of Reason (automatic).
 
 ## Phase 1 SRD pass: calls made and open questions
 
