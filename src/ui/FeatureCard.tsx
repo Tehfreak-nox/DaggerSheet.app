@@ -8,7 +8,7 @@ import { updateCharacter } from '../app/store';
 import { toast } from '../app/toast';
 import { cardById, type TraitId } from '../data';
 import {
-  ACTIVE, RESOURCES, activeCtx, controlsFor, costLabel, customControls, derive, hasFeature, inEffect, isActive, sectionsOf, setActive,
+  ACTIVE, RESOURCES, activeCtx, controlsFor, costLabel, customControls, movesToResult, placeOf, derive, hasFeature, inEffect, isActive, sectionsOf, setActive,
   type ActiveDef, type Character, type Control, type Cost, type Count, type DamageControl, type DiceControl, type RollControl, type TokenSource,
 } from '../rules';
 import { Rich } from './kit';
@@ -76,11 +76,24 @@ function upgraded(ch: Character, featureKey: string, c: Control): Control {
 export function EquipmentControls({ ch, item, feature }: { ch: Character; item: string; feature: { name: string; text: string } }) {
   // Versatile has its own toggle; a weapon's attack is its Hit button.
   if (/can also be used with these statistics/i.test(feature.text)) return null;
-  return <Controls ch={ch} featureKey={`gear:${item}`} name={feature.name} text={feature.text} skip={['attack']} />;
+  return <Controls ch={ch} featureKey={`gear:${item}`} name={feature.name} text={feature.text} skip={['attack']} where="equipment" />;
 }
 
-function Controls({ ch, featureKey, name, text, skip }: { ch: Character; featureKey: string; name: string; text: string; skip: Control['kind'][] }) {
-  const controls = customControls(ch, featureKey, controlsFor(text)).filter((c) => !skip.includes(c.kind)).map((c) => upgraded(ch, featureKey, c));
+const POINTER = { fontSize: 13, lineHeight: 1.4 } as const;
+
+/**
+ * A feature's buttons. On its card (`where="card"`), buttons that live elsewhere are replaced by a short
+ * pointer: combat trackers on the Equipment tab, on-hit extras on the attack result, own attacks with your weapons.
+ */
+export function Controls({ ch, featureKey, name, text, skip = [], where = 'card' }: { ch: Character; featureKey: string; name: string; text: string; skip?: Control['kind'][]; where?: 'card' | 'equipment' }) {
+  const all = customControls(ch, featureKey, controlsFor(text)).filter((c) => !skip.includes(c.kind)).map((c) => upgraded(ch, featureKey, c));
+  const place = placeOf(featureKey);
+  if (where === 'card' && place.equipment) return <span className="s-muted" style={POINTER}>On the Equipment tab, above your weapons.</span>;
+  const moved = all.filter((c) => movesToResult(featureKey, c) || c.kind === 'natural');
+  const controls = all.filter((c) => !moved.includes(c));
+  const pointer = where === 'card' && moved.length
+    ? (moved.some((c) => c.kind === 'natural') ? 'Attack with it on the Equipment tab, with your weapons.' : place.onDamage ? 'On your damage results.' : 'On your attack results, when you hit.')
+    : null;
   const uses = controls.filter((c): c is Extract<Control, { kind: 'uses' }> => c.kind === 'uses');
   const hopeDie = controls.find((c): c is Extract<Control, { kind: 'hopeDie' }> => c.kind === 'hopeDie');
   const tokens = controls.find((c): c is Extract<Control, { kind: 'tokens' }> => c.kind === 'tokens');
@@ -99,9 +112,8 @@ function Controls({ ch, featureKey, name, text, skip }: { ch: Character; feature
         use={activeDef.once ? `${activeDef.once}:${featureKey}` : activator && 'once' in activator && activator.once ? `${activator.once}:${featureKey}` : undefined} />}
       {uses.map((u, i) => <UseBoxes key={u.label} ch={ch} k={`${u.scope}:${featureKey}`} max={u.max} label={u.label} arm={i === 0 && hopeDie ? { sides: hopeDie.sides, source: name } : undefined} />)}
       {tokens && <Tokens ch={ch} k={tokenKey} source={tokens.source} label={tokens.label} max={featureKey === 'tf:feed' ? 6 : undefined} />}
-      {/* Slayer Dice live on the Equipment tab, by your weapons. */}
-      {pool && !/^(sub|mcsub):slayer$/.test(featureKey) && <DicePool ch={ch} c={pool} poolKey={`pool:${featureKey}`} />}
-      {pool && /^(sub|mcsub):slayer$/.test(featureKey) && <span className="s-muted" style={{ fontSize: 13 }}>Your Slayer Dice are on the Equipment tab, under Proficiency.</span>}
+      {pool && <DicePool ch={ch} c={pool} poolKey={`pool:${featureKey}`} />}
+      {pointer && <span className="s-muted" style={POINTER}>{pointer}</span>}
       {counter && <DieCounter ch={ch} c={counter} name={name} featureKey={featureKey}
         use={uses[0] && !activator ? { key: `${uses[0].scope}:${featureKey}`, max: uses[0].max } : undefined} />}
       {controls.map((c, i) => {
@@ -297,6 +309,7 @@ function Scaled({ ch, c, name, featureKey, tokenKey, spent, done }: { ch: Charac
   const d = derive(ch);
   const tokens = ch.uses[tokenKey] ?? 0;
   const res = c.unit === 'favor' || c.unit === 'focus' ? c.unit : null;
+  const hide = c.unit === 'tokens' && !c.toTokens && tokens < 1;
   const cap = c.unit === 'hope' ? ch.hope : c.unit === 'stress' ? d.stressSlots - ch.stress : c.unit === 'tokens' ? tokens : res ? resourceOf(ch, res) : 20;
   const max = Math.min(cap, c.max ?? 99);
   const [n, setN] = useState(c.min);
@@ -321,6 +334,7 @@ function Scaled({ ch, c, name, featureKey, tokenKey, spent, done }: { ch: Charac
     setN(c.min);
   };
   const result = c.toTokens ? `${amount} token${amount > 1 ? 's' : ''}` : c.per?.toDamageRoll ? `+${amount}d${c.per.sides} to damage` : c.flat ? `+${amount * c.flat}${c.toRoll ? ' to the roll' : ' damage'}` : c.per ? `${amount}d${c.per.sides}${c.per.bonus ? `+${c.per.bonus * amount}` : ''}` : '';
+  if (hide) return null;
   return (
     <span className="stepper" role="group" aria-label={c.label}>
       <button className="s-mini" aria-label="Fewer" disabled={amount <= c.min} onClick={() => setN(amount - 1)}>−</button>

@@ -92,7 +92,9 @@ export type Control =
   /** Channel Raw Power: put a loadout card in the vault for Hope or damage. */
   | { kind: 'channelRaw'; label: string }
   /** An attack that isn't a weapon (Fangs, Elemental Breath, Long Tongue). */
-  | { kind: 'natural'; trait: TraitId | 'best'; dice: { count: Count; sides: number }; type: 'magic' | 'physical'; cost?: Cost; label: string }
+  | { kind: 'natural'; trait: TraitId | 'best'; dice: { count: Count; sides: number }; bonus?: number; type: 'magic' | 'physical'; cost?: Cost;
+    /** Range of the attack, shown on its row ("melee", "veryClose"…). */
+    range?: string; label: string }
   | { kind: 'stress'; n: number; label: string; once?: UseScope }
   | RollControl
   | DiceControl

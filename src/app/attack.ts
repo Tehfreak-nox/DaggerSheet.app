@@ -64,7 +64,20 @@ export function attackNow(id: string, primaryOnly = false): boolean {
   return !primaryOnly && weaponAttack(id, 'secondary');
 }
 
-/** An attack that isn't a weapon (Vampire Fangs, Elemental Breath, Long Tongue): roll it, then its damage. */
+/** Damage of a feature's own attack (Elemental Breath, Fangs, Focus Cannon). */
+export function naturalDamage(id: string, c: Extract<Control, { kind: 'natural' }>, o: DamageOptions = {}) {
+  const ch = getCharacter(id);
+  if (!ch) return;
+  const d = derive(ch);
+  const count = c.dice.count === 'proficiency' ? d.proficiency : c.dice.count === 'spellcast' ? Math.max(1, d.spellcast ?? 1) : typeof c.dice.count === 'number' ? c.dice.count : Math.max(1, d.traits[c.dice.count]);
+  const n = o.halfProf ? Math.max(1, Math.ceil(count / 2)) : count;
+  const bonus = c.bonus ?? 0;
+  damage(`Damage · ${c.label}`, { dice: [{ count: n, sides: c.dice.sides }], bonus, critical: !!o.critical },
+    `${n}d${c.dice.sides}${bonus ? `+${bonus}` : ''} ${c.type}${o.critical ? ' · critical' : ''}`, [], { charId: id, magic: c.type === 'magic', attack: true });
+  setCrit(id, false);
+}
+
+/** An attack that isn't a weapon (Vampire Fangs, Elemental Breath, Long Tongue, Focus Cannon): pay its cost, roll it; damage from the result. */
 export function naturalAttack(id: string, c: Extract<Control, { kind: 'natural' }>) {
   const ch = getCharacter(id);
   if (!ch) return;
@@ -72,14 +85,7 @@ export function naturalAttack(id: string, c: Extract<Control, { kind: 'natural' 
   const d = derive(ch);
   const trait: TraitId = c.trait === 'best' ? (Object.keys(d.traits) as TraitId[]).sort((x, y) => d.traits[y] - d.traits[x])[0] : c.trait;
   const v = d.traits[trait];
-  const count = c.dice.count === 'proficiency' ? d.proficiency : c.dice.count === 'spellcast' ? Math.max(1, d.spellcast ?? 1) : typeof c.dice.count === 'number' ? c.dice.count : Math.max(1, d.traits[c.dice.count]);
-  const dmg = (o: DamageOptions) => {
-    const n = o.halfProf ? Math.max(1, Math.ceil(count / 2)) : count;
-    damage(`Damage · ${c.label}`, { dice: [{ count: n, sides: c.dice.sides }], bonus: 0, critical: !!o.critical },
-      `${n}d${c.dice.sides} ${c.type}${o.critical ? ' · critical' : ''}`, [], { charId: id, magic: c.type === 'magic', attack: true });
-    setCrit(id, false);
-  };
-  actionRoll(id, `Attack · ${c.label}`, [{ label: cap(trait), value: v }], `2d12 ${signed(v)}`, { attack: true, trait, damageFn: dmg });
+  actionRoll(id, `Attack · ${c.label}`, [{ label: cap(trait), value: v }], `2d12 ${signed(v)}`, { attack: true, trait, damageFn: (o) => naturalDamage(id, c, o) });
 }
 
 registerNaturalAttack(naturalAttack);

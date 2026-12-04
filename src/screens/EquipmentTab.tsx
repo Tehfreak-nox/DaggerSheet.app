@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { go } from '../app/nav';
-import { usePlay, useItem } from '../app/play';
-import { beastAttack, beastDamage, weaponAttack, weaponDamage } from '../app/attack';
+import { canPay, usePlay, useItem } from '../app/play';
+import { beastAttack, beastDamage, naturalAttack, naturalDamage, weaponAttack, weaponDamage } from '../app/attack';
 import { updateCharacter } from '../app/store';
-import { armorById, lootById, rules, weaponById } from '../data';
+import { armorById, lootById, rules, weaponById, type TraitId } from '../data';
 import {
-  ACTIVE, ATTACHABLE, ITEM_USE, activeCtx, controlsFor, inEffect, setActive,
+  ACTIVE, ATTACHABLE, ITEM_USE, ON_EQUIPMENT, activeCtx, controlsFor, costLabel, customControls, inEffect, setActive, type Control,
   activeForm, addGold, attackProfile, DENOMS, derive, equipWeapon, removeGold, ROW_SLOTS, store, take, versatileStats,
   type AttackProfile, type Character, type Denom,
 } from '../rules';
 import { AdvDis, ArmorShield } from './CharacterTab';
-import { DicePool, EquipmentControls, FeatureCard } from '../ui/FeatureCard';
+import { Controls, EquipmentControls, FeatureCard } from '../ui/FeatureCard';
 import { cap, Icon, ICONS, RANGE_NAMES, signed, Title } from '../ui/kit';
 
 export function EquipmentTab({ ch }: { ch: Character }) {
@@ -26,7 +26,7 @@ export function EquipmentTab({ ch }: { ch: Character }) {
         </div>
         <AdvDis id={ch.id} compact />
       </section>
-      <SlayerDice ch={ch} />
+      <CombatStrip ch={ch} />
       <BeastAttack ch={ch} />
       <Weapons ch={ch} />
       <ArmorSection ch={ch} />
@@ -115,6 +115,7 @@ function Weapons({ ch }: { ch: Character }) {
         const a = attackProfile(ch, slot);
         return a ? row(slot, a) : null;
       })}
+      <NaturalAttacks ch={ch} />
       {ch.inventoryWeapons.length > 0 && (
         <div className="stack-6">
           <span className="s-label s-muted" style={{ fontSize: 12 }}>Inventory weapons · swap free at rest, else mark a Stress</span>
@@ -346,13 +347,59 @@ function Items({ ch }: { ch: Character }) {
   );
 }
 
-/** Slayer Dice (Call of the Slayer) kept by your weapons: count and Arm here. */
-function SlayerDice({ ch }: { ch: Character }) {
-  const e = inEffect(ch).find((x) => /^(sub|mcsub):slayer$/.test(x.key));
-  if (!e) return null;
-  const pool = controlsFor(e.text).find((c) => c.kind === 'dicePool');
-  if (!pool || pool.kind !== 'dicePool') return null;
-  return <DicePool ch={ch} c={pool} poolKey={`pool:${e.key}`} />;
+/** Combat trackers and toggles from your class, subclass, heritage and transformation, kept by your weapons. */
+function CombatStrip({ ch }: { ch: Character }) {
+  const seen = new Set<string>();
+  const items = inEffect(ch)
+    .map((e) => ({ ...e, k: e.key.replace(/^mc:/, 'class:').replace(/^mcsub:/, 'sub:') }))
+    .filter((e) => ON_EQUIPMENT.includes(e.k) && !seen.has(e.k) && seen.add(e.k))
+    .sort((a, b) => ON_EQUIPMENT.indexOf(a.k) - ON_EQUIPMENT.indexOf(b.k));
+  if (!items.length) return null;
+  return (
+    <section className="strip">
+      {items.map((e) => (
+        <div key={e.key} className="strip-item">
+          <span className="s-label strip-name">{e.name}</span>
+          <Controls ch={ch} featureKey={e.key} name={e.name} text={e.text} where="equipment" />
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/** Attacks that come from a feature rather than a weapon (Elemental Breath, Long Tongue, Fangs, Focus Cannon). */
+function NaturalAttacks({ ch }: { ch: Character }) {
+  const d = derive(ch);
+  const list = inEffect(ch).flatMap((e) => customControls(ch, e.key, controlsFor(e.text))
+    .filter((c): c is Extract<Control, { kind: 'natural' }> => c.kind === 'natural').map((c) => ({ e, c })));
+  if (!list.length) return null;
+  return (
+    <>
+      {list.map(({ e, c }) => {
+        const trait = c.trait === 'best' ? (Object.keys(d.traits) as TraitId[]).sort((x, y) => d.traits[y] - d.traits[x])[0] : c.trait;
+        const n = c.dice.count === 'proficiency' ? d.proficiency : typeof c.dice.count === 'number' ? c.dice.count : 1;
+        const dmg = `${n}d${c.dice.sides}${c.bonus ? `+${c.bonus}` : ''}`;
+        return (
+          <article key={e.key + c.label} className="weapon">
+            <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <span className="s-label s-muted" style={{ fontSize: 12 }}>{e.name === c.label ? 'Feature attack' : e.name}</span>
+              <span className="s-feat-name" style={{ fontSize: 22, marginTop: -4 }}>{c.label}</span>
+              <span style={{ fontSize: 17 }}>{cap(trait)} {RANGE_NAMES[c.range ?? 'melee'] ?? c.range}</span>
+              {c.cost && <span className="s-muted" style={{ fontSize: 14 }}>Costs {costLabel(c.cost)}</span>}
+            </div>
+            <div className="weapon-btns">
+              <button className="s-btn solid s-press" disabled={!canPay(ch, c.cost)} onClick={() => naturalAttack(ch.id, c)} aria-label={`Hit roll 2d12 ${signed(d.traits[trait])}`}>
+                <span style={{ fontSize: 11, opacity: 0.75 }}>Hit</span><span className="s-num">{signed(d.traits[trait])}</span>
+              </button>
+              <button className="s-btn s-press" style={{ borderColor: 'var(--ink)', background: 'var(--surface)' }} onClick={() => naturalDamage(ch.id, c)} aria-label={`Damage roll ${dmg}`}>
+                <span style={{ fontSize: 11 }}>Damage</span><span className="s-num" style={{ fontSize: 19 }}>{dmg}</span>
+              </button>
+            </div>
+          </article>
+        );
+      })}
+    </>
+  );
 }
 
 /** Honing Relic: pick the Experience once; the cog changes it later. */

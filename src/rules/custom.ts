@@ -40,13 +40,17 @@ const songs = (ch: Character): Control[] => {
 const CUSTOM: Record<string, Make> = {
   // ---- Assassin
   'class:marked-for-death': (ch) => [{ kind: 'arm', cost: { stress: 1 }, persist: true, effect: { damageDice: { count: 'tier', sides: markedDie(ch) } },
-    label: `Marked for Death · +${tierOf(ch.level)}d${markedDie(ch)} damage · 1 Stress` }],
+    label: `+${tierOf(ch.level)}d${markedDie(ch)} damage on your Marked target · 1 Stress` }],
+  'class:sneak-attack': (ch) => [{ kind: 'arm', persist: true, effect: { damageDice: { count: 'tier', sides: 6 } }, label: `+${tierOf(ch.level)}d6 damage (Cloaked, or an ally in Melee)` }],
   'sub:ambush': () => [],
   'sub:backstab': () => [],
   'sub:toxic-concoctions': () => [
     { kind: 'tokens', source: { roll: { count: 1, sides: 4, bonus: 1 } }, label: 'Poison tokens' },
     { kind: 'arm', effect: { damageDice: { count: 1, sides: 6 } }, tokenCost: 1, label: 'Leech Weed · +1d6 damage' },
   ],
+  'sub:overwhelm': () => [{ kind: 'spend', cost: { hope: 1 }, label: 'Overwhelm · throw them or they mark a Stress · 1 Hope' }],
+  'sub:thrive-in-chaos': () => [{ kind: 'spend', cost: { stress: 1 }, label: 'Thrive in Chaos · they mark +1 HP · 1 Stress' }],
+  'sub:death-strike': () => [{ kind: 'spend', cost: { stress: 1 }, label: 'Death Strike (Severe) · they mark +1 HP · 1 Stress' }],
   // ---- Bard
   'class:rally': (ch) => [{ kind: 'rallyDie', sides: rallyDie(ch), label: 'Rally Die' }],
   'sub:gifted-performer': songs,
@@ -57,8 +61,7 @@ const CUSTOM: Record<string, Make> = {
   'class:combo-strike': () => [],
   'sub:stance-fighter': () => [{ kind: 'resource', res: 'focus', refocus: true, label: 'Focus' }],
   'sub:keen-defenses': (ch) => [{ kind: 'spend', cost: FOCUS, label: `+${tierOf(ch.level)} Evasion vs. this attack · 1 Focus` }],
-  'sub:focus-cannon': () => [{ kind: 'pay', cost: FOCUS, then: { kind: 'roll', trait: 'instinct', label: 'Instinct Roll' }, label: '1 Focus · Instinct Roll' },
-    { kind: 'damage', count: 'proficiency', sides: 20, bonus: 3, type: 'magic', label: 'd20+3 magic' }],
+  'sub:focus-cannon': () => [{ kind: 'natural', trait: 'instinct', dice: { count: 'proficiency', sides: 20 }, bonus: 3, type: 'magic', cost: FOCUS, range: 'far', label: 'Focus Cannon' }],
   'sub:limit-breaker': () => [{ kind: 'gain', gain: { hope: 1, stress: 1 }, once: 'rest', label: 'Limit Breaker · +1 Hope, clear a Stress' }],
   'sub:flow-state': () => [],
   // ---- Druid
@@ -132,8 +135,8 @@ const CUSTOM: Record<string, Make> = {
   'sub:have-no-fear': () => [],
   'sub:conjure-shield': () => [],
   // ---- Ancestries and communities
-  'anc:elemental-breath': () => [{ kind: 'natural', trait: 'instinct', dice: { count: 'proficiency', sides: 8 }, type: 'magic', label: 'Elemental Breath' }],
-  'anc:long-tongue': () => [{ kind: 'natural', trait: 'finesse', dice: { count: 'proficiency', sides: 12 }, type: 'physical', cost: { stress: 1 }, label: 'Long Tongue · 1 Stress' }],
+  'anc:elemental-breath': () => [{ kind: 'natural', trait: 'instinct', dice: { count: 'proficiency', sides: 8 }, type: 'magic', range: 'veryClose', label: 'Elemental Breath' }],
+  'anc:long-tongue': () => [{ kind: 'natural', trait: 'finesse', dice: { count: 'proficiency', sides: 12 }, type: 'physical', cost: { stress: 1 }, range: 'close', label: 'Long Tongue' }],
   'anc:charge': () => [{ kind: 'pay', cost: { stress: 1 }, then: { kind: 'damage', count: 1, sides: 12, bonus: 0, type: 'physical', label: '1d12 physical' }, label: '1 Stress · 1d12 physical' }],
   'anc:unshakable': () => [],
   'anc:retract': () => [],
@@ -154,7 +157,7 @@ const CUSTOM: Record<string, Make> = {
   'gear:item-eclipse-coin': () => [{ kind: 'uses', scope: 'rest', max: 1, label: 'Once per rest' },
     { kind: 'arm', effect: { roll: 1 }, persist: true, label: 'Heads · +1 to attacks until you hit' }],
   // ---- Transformations
-  'tf:fangs': () => [{ kind: 'natural', trait: 'best', dice: { count: 'proficiency', sides: 6 }, type: 'physical', label: 'Fangs' }],
+  'tf:fangs': () => [{ kind: 'natural', trait: 'best', dice: { count: 'proficiency', sides: 6 }, type: 'physical', range: 'melee', label: 'Fangs' }],
   'tf:feed': () => [
     { kind: 'tokens', source: { manual: true }, label: 'Feed tokens (max 6)' },
     { kind: 'arm', effect: { fearDie: 20 }, tokenCost: 1, label: 'd20 Fear Die' },
@@ -181,4 +184,33 @@ export function customControls(ch: Character, featureKey: string, parsed: Contro
 
 export function hasCustom(featureKey: string): boolean {
   return norm(featureKey) in CUSTOM;
+}
+
+/**
+ * Where a feature's buttons live. Combat things you track or toggle (Sneak Attack, Focus, Favor, Slayer Dice)
+ * sit on the Equipment tab above your weapons; on-hit extras (Tusks, Kick) on the attack's result card;
+ * after-damage extras on the damage result; attacks of their own (Elemental Breath) with your weapons.
+ */
+export const ON_EQUIPMENT = [
+  'sub:slayer', 'class:sneak-attack', 'class:marked-for-death', 'sub:contacts-everywhere', 'class:unstoppable', 'sub:stance-fighter',
+  'class:favor', 'class:patrons-pact', 'sub:patrons-fury', 'sub:patrons-mantle', 'class:prayer-dice', 'class:rally', 'sub:toxic-concoctions',
+  'sub:elementalist', 'sub:arcane-charge', 'sub:elemental-incarnation', 'sub:ruthless-predator', 'sub:adrenaline', 'sub:lunar-phases',
+  'sub:circle-of-power', 'anc:ignition', 'anc:retract', 'com:know-the-tide', 'tf:feed', 'tf:wolf-form',
+];
+/** On-hit extras shown on an attack's result card (their arm or Hope button moves there). */
+export const ON_HIT = ['anc:tusks', 'anc:kick', 'sub:weapon-specialist', 'sub:wings-of-light', 'sub:overwhelm', 'sub:toxic-concoctions'];
+/** Extras used after you roll damage (shown on the damage result). */
+export const ON_DAMAGE = ['sub:thrive-in-chaos', 'sub:death-strike'];
+
+export function placeOf(featureKey: string): { equipment: boolean; onHit: boolean; onDamage: boolean } {
+  const k = norm(featureKey);
+  return { equipment: ON_EQUIPMENT.includes(k), onHit: ON_HIT.includes(k), onDamage: ON_DAMAGE.includes(k) };
+}
+
+/** A control that moves to a result card (the feature's on-hit or after-damage part). */
+export function movesToResult(featureKey: string, c: Control): boolean {
+  const p = placeOf(featureKey);
+  if (p.onDamage) return c.kind === 'spend';
+  if (p.onHit) return c.kind === 'arm' || (c.kind === 'spend' && norm(featureKey) === 'sub:overwhelm');
+  return false;
 }

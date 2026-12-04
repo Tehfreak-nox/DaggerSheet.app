@@ -6,6 +6,7 @@ import { effectiveMode, toggleMode } from '../app/theme';
 import { Header, themeAttrs } from '../ui/Header';
 import { CharacterTab } from './CharacterTab';
 import { EquipmentTab } from './EquipmentTab';
+import { CardDock } from '../ui/CardDock';
 
 export function Sheet({ id, tab = 'character' }: { id: string; tab?: 'character' | 'equipment' }) {
   const ch = useStore((s) => s.characters[id]);
@@ -19,7 +20,7 @@ export function Sheet({ id, tab = 'character' }: { id: string; tab?: 'character'
   }
   const longOnly = mustLongRest(ch);
   return (
-    <div className="s" {...themeAttrs(ch)}>
+    <div className={`s ${ch.cards.loadout.length ? 'has-dock' : ''}`} {...themeAttrs(ch)}>
       <Header
         persona={ch}
         tab={tab}
@@ -37,6 +38,7 @@ export function Sheet({ id, tab = 'character' }: { id: string; tab?: 'character'
         ]}
       />
       {tab === 'character' ? <CharacterTab ch={ch} /> : <EquipmentTab ch={ch} />}
+      <CardDock ch={ch} />
     </div>
   );
 }

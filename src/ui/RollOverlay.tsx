@@ -6,7 +6,7 @@ import {
 } from '../app/play';
 import { updateCharacter, useStore } from '../app/store';
 import { weaponById } from '../data';
-import { FEED_KEY, comboDieSize, type Cost, controlsFor, customControls, derive, hasFeature, inEffect, isActive, rollMany, setActive, strip, type Character, type InEffect } from '../rules';
+import { FEED_KEY, comboDieSize, movesToResult, placeOf, type Cost, controlsFor, customControls, derive, hasFeature, inEffect, isActive, rollMany, setActive, strip, type Character, type InEffect } from '../rules';
 import { signed } from './kit';
 
 function useTumble(active: boolean, sides: number) {
@@ -158,17 +158,25 @@ function Followups({ r, ch, picked, setPicked, picking, setPicking }: {
     (ch.heldDice?.prayer ?? []).forEach((v, i) => {
       btn(`pd${i}`, `Prayer Die · +${v}`, () => { spendHeld(ch.id, 'prayer', i); addToRoll('Prayer Die', v); });
     });
-    // Damage you add when an attack hits (Orc Tusks, Faun Kick): arm it here instead of finding the card.
+    // On-hit extras (Tusks, Kick, Weapon Specialist, Wings of Light, Leech Weed, Overwhelm): tap them here when the attack hits.
     if (r.attack) {
       const armedNow = armedFor(ch.id);
       for (const e of effects) {
-        if (!/^\s*(When you succeed on an attack|On a successful attack|When you make a successful attack)/i.test(e.t)) continue;
+        const onHit = placeOf(e.key).onHit || /^\s*(When you succeed on an attack|On a successful attack|When you make a successful attack)/i.test(e.t);
+        if (!onHit) continue;
         for (const c of customControls(ch, e.key, controlsFor(e.text))) {
+          if (c.kind === 'spend' && movesToResult(e.key, c)) {
+            if (!used(e.name)) btn(`${e.key}-spend`, c.label, () => applyFromResult(e.name, (x) => x, c.cost, `${c.label.split(' · ').slice(0, -1).join(' · ')}.`), { cost: c.cost });
+            continue;
+          }
           if (c.kind !== 'arm' || c.persist || !('damageDice' in c.effect || 'damageBonus' in c.effect || 'damageStat' in c.effect)) continue;
           const k = `${e.key}:${c.label}`;
           const on = armedNow.arms.some((x) => x.key === k);
-          btn(k, on ? `${e.name}: ${c.label.split(' · ')[0]} armed · tap to undo` : `${e.name} · ${c.label}`,
-            () => toggleArm(ch.id, { key: k, label: c.label, effect: c.effect, cost: c.cost, max: c.max }), { disabled: !on && !canPay(ch, c.cost) });
+          const tokenKey = `tokens:${e.key}`;
+          const noTokens = !!c.tokenCost && (ch.uses[tokenKey] ?? 0) < c.tokenCost;
+          btn(k, on ? `${c.label.split(' · ')[0]} armed · tap to undo` : `${c.label.startsWith(e.name) ? '' : `${e.name} · `}${c.label}${c.tokenCost ? ' · 1 token' : ''}`,
+            () => toggleArm(ch.id, { key: k, label: c.label, effect: c.effect, cost: c.cost, max: c.max, tokens: c.tokenCost ? { key: tokenKey, n: c.tokenCost } : undefined }),
+            { disabled: !on && (!canPay(ch, c.cost) || noTokens) });
         }
       }
     }
@@ -224,6 +232,15 @@ function Followups({ r, ch, picked, setPicked, picking, setPicking }: {
       // Vampire Feed: tokens equal to the Hit Points the target marks.
       if (ch.transformation === 'vampire' && /Fangs/.test(r.title) && !used('Feed')) {
         for (const n of [1, 2, 3]) btn(`feed${n}`, `Feed · ${n} HP marked · 1 Stress`, () => applyFromResult('Feed', (c) => ({ ...c, uses: { ...c.uses, [FEED_KEY]: Math.min(6, (c.uses[FEED_KEY] ?? 0) + n) } }), { stress: 1 }, `Feed: +${n} token${n > 1 ? 's' : ''}.`), { cost: { stress: 1 } });
+      }
+    }
+    // After-damage extras (Thrive in Chaos, Death Strike).
+    if (r.attack) {
+      for (const e of effects) {
+        if (!placeOf(e.key).onDamage) continue;
+        for (const c of customControls(ch, e.key, controlsFor(e.text))) {
+          if (c.kind === 'spend' && !used(e.name)) btn(`${e.key}-dmg`, c.label, () => applyFromResult(e.name, (x) => x, c.cost, `${c.label.split(' · ').slice(0, -1).join(' · ')}.`), { cost: c.cost });
+        }
       }
     }
     // Prayer Dice: add one to this damage roll.
