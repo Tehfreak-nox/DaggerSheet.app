@@ -5,7 +5,7 @@ import { updateCharacter } from '../app/store';
 import { go } from '../app/nav';
 import { ancestries, classById, communityById, rules, type TraitId } from '../data';
 import {
-  ACTIVE, activeForm, ancestryFeatures, companionStats, trackReminders, hasCompanion, transformationOf, workingAncestryFeatures, avoidDeath, blazeOfGlory, derive, dropOut, hasBeastform, multiclassSubclass,
+  ACTIVE, activeForm, activeName, setActive, ancestryFeatures, companionStats, trackReminders, hasCompanion, transformationOf, workingAncestryFeatures, avoidDeath, blazeOfGlory, derive, dropOut, hasBeastform, multiclassSubclass,
   mustMakeDeathMove, riskItAll, setHitPoints, splitClear, STAGES, subclassOf, TRAIT_IDS, wake,
   type Character,
 } from '../rules';
@@ -87,6 +87,7 @@ export function CharacterTab({ ch }: { ch: Character }) {
           <div className="s-row"><span className="s-label">HP</span><span className="s-num s-muted" style={{ fontSize: 16 }}>{d.hitPoints - ch.hp} / {d.hitPoints} left</span></div>
           <Track label="Hit Points" value={ch.hp} max={d.hitPoints} total={rules.caps.hitPointSlots} countdown onChange={(v) => set((c) => setHitPoints(c, v))} />
           {reminders.hp.map((t) => <span key={t} className="track-note" role="status">{t}</span>)}
+          <HitEnds ch={ch} />
         </div>
         <div className="stack-4">
           <div className="s-row"><span className="s-label">Stress</span><span className="s-num s-muted" style={{ fontSize: 16 }}>{d.stressSlots - ch.stress} / {d.stressSlots} left</span></div>
@@ -538,4 +539,21 @@ function ShapeshiftAncestry({ ch }: { ch: Character }) {
       </select>
     </label>
   );
+}
+
+/** Effects that end when you take Severe damage or mark a Hit Point: a small End button for each, under your Hit Points. */
+function HitEnds({ ch }: { ch: Character }) {
+  const on = (ch.active ?? []).filter((k) => ACTIVE[k]?.endsOnHit);
+  if (!on.length) return null;
+  const end = (k: string) => updateCharacter(ch.id, (c) => setActive(c, k, false));
+  const group = (kind: 'severe' | 'hp', title: string) => {
+    const ks = on.filter((k) => ACTIVE[k].endsOnHit === kind);
+    return ks.length ? (
+      <span className="hit-ends">
+        <span className="s-muted" style={{ fontSize: 12 }}>{title}</span>
+        {ks.map((k) => <button key={k} className="s-mini" onClick={() => end(k)}>End {activeName(ch, k)}{ch.activeOpts?.[k]?.[0] && k === 'sub:elemental-incarnation' ? ` (${cap(ch.activeOpts[k][0])})` : ''}</button>)}
+      </span>
+    ) : null;
+  };
+  return <>{group('severe', 'Took Severe damage?')}{group('hp', 'Marked a Hit Point?')}</>;
 }

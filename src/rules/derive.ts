@@ -1,7 +1,7 @@
 // Derived character statistics. Everything shown on the sheet that isn't a
 // player-entered value is computed here from the stored Character.
 import {
-  ancestryById, armorById, cardById, classById, rules, weaponById,
+  ancestryById, armorById, cardById, classById, communityById, lootById, rules, weaponById,
   type Beastform, type ClassDef, type DomainCard, type DomainId, type Feature, type Subclass, type TraitId, type Weapon,
 } from '../data';
 import { equipmentModifiers, type Modifier, type Stat } from './effects';
@@ -191,6 +191,9 @@ export function activeName(ch: Character, key: string): string {
   if (kind === 'hope') return classOf(ch).hopeFeature.name;
   if (kind === 'stance') return `${id.charAt(0).toUpperCase() + id.slice(1)} stance`;
   if (kind === 'tf') return transformationFeatureName(id);
+  if (kind === 'anc') return ancestryFeatures(ch).find((f) => f.id === id)?.name ?? id;
+  if (kind === 'com') return communityById.get(ch.communityId)?.feature.name ?? id;
+  if (kind === 'item') return lootById.get(id)?.name ?? id;
   const f = subclassFeatures(ch).find((x) => x.feature.id === id)?.feature ?? classOf(ch).features.find((x) => x.id === id);
   return f?.name ?? id;
 }

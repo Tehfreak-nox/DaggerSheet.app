@@ -38,6 +38,8 @@ export interface ActiveDef {
   start?: string;
   /** "Before you make an action roll, you must spend a Hope. If you can't, you revert." */
   hopeBeforeRoll?: boolean;
+  /** Ends when you take Severe damage, or when you mark a Hit Point: an End button shows under your Hit Points. */
+  endsOnHit?: 'severe' | 'hp';
   /** Retract: disadvantage on action rolls while it's on. */
   disadvantage?: boolean;
   /** Frenzy: you can't use Armor Slots. */
@@ -59,7 +61,8 @@ export interface ActiveDef {
 
 const thresholds = (v: number): Omit<Modifier, 'source'>[] => [{ stat: 'major', value: v }, { stat: 'severe', value: v }];
 const TRAIT_OPTS = TRAIT_IDS.map((t) => ({ id: t, label: t.charAt(0).toUpperCase() + t.slice(1) }));
-const STANCE = { ends: 'scene' as const, group: 'stance', cost: { res: 'focus', n: 1 } as Cost };
+// "You also drop out of your active stance when you take Severe damage or mark your last Hit Point."
+const STANCE = { ends: 'scene' as const, group: 'stance', cost: { res: 'focus', n: 1 } as Cost, endsOnHit: 'severe' as const };
 /** Patron Die: d6, a d8 from level 5. */
 export const patronDie = (level: number) => (level >= 5 ? 8 : 6);
 
@@ -115,7 +118,7 @@ export const ACTIVE: Record<string, ActiveDef> = {
 
   // ---- Subclass states.
   'sub:elemental-incarnation': {
-    ends: 'rest', cost: { stress: 1 },
+    ends: 'rest', cost: { stress: 1 }, endsOnHit: 'severe',
     options: [{ id: 'fire', label: 'Fire' }, { id: 'earth', label: 'Earth' }, { id: 'water', label: 'Water' }, { id: 'air', label: 'Air' }],
     note: ({ opts, has, proficiency }) => ({
       fire: `Channeling Fire: an adversary in Melee that damages you takes 1d10 magic damage.${has('elemental-dominion') ? ' +1 Proficiency on damage.' : ''}`,
@@ -143,7 +146,7 @@ export const ACTIVE: Record<string, ActiveDef> = {
     note: 'Charged: after a successful magic attack, clear it on the damage result for +10 damage.', effects: () => [],
   },
   'sub:patrons-mantle': {
-    ends: 'scene', cost: { res: 'favor', n: 1 },
+    ends: 'scene', cost: { res: 'favor', n: 1 }, endsOnHit: 'severe',
     note: ({ tier }) => `+${tier} to your damage thresholds and advantage to intimidate, until you take Severe damage or the scene ends.`,
     effects: ({ tier }) => thresholds(tier),
   },
@@ -176,7 +179,7 @@ export const ACTIVE: Record<string, ActiveDef> = {
     note: 'In your shell: resistance to physical damage, disadvantage on action rolls, and you can’t move.', effects: () => [],
   },
   'anc:eye-of-the-storm': {
-    ends: 'manual', cost: { hope: 2 },
+    ends: 'manual', cost: { hope: 2 }, endsOnHit: 'severe',
     note: '+1 Evasion (you, or an ally in Melee) until you take Severe damage or use this again.', effects: () => [{ stat: 'evasion', value: 1 }],
   },
 
@@ -193,7 +196,7 @@ export const ACTIVE: Record<string, ActiveDef> = {
     effects: () => [...thresholds(5), { stat: 'proficiency', value: 1 }] },
   'item:steelskin-salve': { ends: 'scene', note: ({ tier }) => `+${tier} to damage thresholds until the end of the scene.`, effects: ({ tier }) => thresholds(tier) },
   'item:featherstep-potion': { ends: 'rest', note: ({ tier }) => `+${tier} Evasion until your next rest.`, effects: ({ tier }) => [{ stat: 'evasion', value: tier }] },
-  'item:potion-of-vigilance': { ends: 'manual', note: '+1 Evasion until you mark a Hit Point (End it then).', effects: () => [{ stat: 'evasion', value: 1 }] },
+  'item:potion-of-vigilance': { ends: 'manual', endsOnHit: 'hp', note: '+1 Evasion until you mark a Hit Point (End it then).', effects: () => [{ stat: 'evasion', value: 1 }] },
   'item:lionheart-tonic': { ends: 'manual', endsOnFear: true, note: '+1 Proficiency until you roll with Fear.', effects: () => [{ stat: 'proficiency', value: 1 }] },
   'item:berserkers-brew': { ends: 'rest', note: ({ traits }) => { const v = Math.max(1, traits.instinct); return `+${v} Strength, −${v} Finesse and Knowledge until a death move or your next rest.`; },
     effects: ({ traits }) => { const v = Math.max(1, traits.instinct); return [{ stat: 'strength', value: v }, { stat: 'finesse', value: -v }, { stat: 'knowledge', value: -v }]; } },

@@ -154,7 +154,7 @@ export function Header({
 
       {open && menu && (
         <>
-          <button className="s-scrim" style={{ background: 'transparent', zIndex: 40 }} aria-label="Close menu" onClick={() => setOpen(false)} />
+          <button className="s-scrim" style={{ background: 'transparent', zIndex: 59 }} aria-label="Close menu" onClick={() => setOpen(false)} />
           <div role="menu" className="band-menu">
             {menu.map((m) => (
               <button key={m.label} role="menuitem" className="s-press" disabled={m.disabled}

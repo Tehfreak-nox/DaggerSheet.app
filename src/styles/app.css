@@ -64,7 +64,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 }
 .s-band { padding-top: 22px; }
 .band-btn { position: absolute; top: 10px; color: #FFFFFF; z-index: 2; }
-.band-menu { position: absolute; top: 54px; right: 10px; z-index: 41; width: 250px; background: var(--surface); color: var(--ink); border-radius: 10px; box-shadow: 0 16px 36px var(--shadow); padding: 6px 0; display: flex; flex-direction: column; }
+.band-menu { position: fixed; top: calc(54px + env(safe-area-inset-top, 0px)); right: max(10px, calc((100vw - 560px) / 2 + 10px)); z-index: 60; max-height: calc(100dvh - 70px); overflow-y: auto; width: 250px; background: var(--surface); color: var(--ink); border-radius: 10px; box-shadow: 0 16px 36px var(--shadow); padding: 6px 0; display: flex; flex-direction: column; }
 .band-menu button { min-height: 52px; padding: 0 16px; border: 0; background: transparent; display: flex; align-items: center; gap: 12px; text-align: left; }
 .band-menu button:disabled { opacity: .45; }
 .s-navtab:disabled { cursor: default; }
@@ -292,3 +292,5 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .fan-card.landing { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .fan-card { transition: none; } }
 .has-dock .sheet-main { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
+.hit-ends { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.hit-ends .s-mini { min-height: 34px; font-size: 12px; }
