@@ -39,6 +39,8 @@ function Die({ value, sides, rolling, fear, small, dropped, picked, onPick }: {
 }
 
 const key = (g: number, i: number) => `${g}:${i}`;
+/** Manipulate Magic was used on this spell or attack (cleared by your next action roll). */
+const MM_KEY = 'roll:manipulate-magic';
 
 /** Uses tracked by a feature's own text ("Once per rest"): key and how many are left. */
 function usesLeft(ch: Character, e: InEffect): { useKey?: string; left: number } {
@@ -152,7 +154,8 @@ function Followups({ r, ch, picked, setPicked, picking, setPicking }: {
       btn('ts', 'Missed? True Strike · 1 Hope, it hits', () => applyFromResult('True Strike', (c) => ({ ...c, uses: { ...c.uses, 'longRest:sub:true-strike': 1 } }), { hope: 1 }, 'True Strike: the attack succeeds.'));
     }
     // Manipulate Magic: after a spell or a magic attack, mark a Stress for +2.
-    if (has('manipulate-magic') && !used('Manipulate Magic')) btn('mm', 'Manipulate Magic · +2 · 1 Stress', () => addToRoll('Manipulate Magic', 2, { stress: 1 }), { cost: { stress: 1 } });
+    // Manipulate Magic: one option per spell or attack ("mark a Stress to do one of the following").
+    if (has('manipulate-magic') && !used('Manipulate Magic') && !ch.uses[MM_KEY]) btn('mm', 'Manipulate Magic · +2 · 1 Stress', () => { addToRoll('Manipulate Magic', 2, { stress: 1 }); updateCharacter(ch.id, (c) => ({ ...c, uses: { ...c.uses, [MM_KEY]: 1 } })); }, { cost: { stress: 1 } });
     // Martial stance Invigorating: on a successful attack, a d4; on a 4, gain a Focus.
     if (r.attack && isActive(ch, 'stance:invigorating') && !used('Invigorating')) {
       btn('inv', 'Invigorating · roll a d4 (4: +1 Focus)', () => { const v = rollMany(1, 4)[0]; applyFromResult('Invigorating', (c) => (v === 4 ? withGain(c, { res: { res: 'focus', n: 1 } }) : c), undefined, `Invigorating: d4 = ${v}${v === 4 ? ', +1 Focus.' : '.'}`); });
@@ -249,7 +252,7 @@ function Followups({ r, ch, picked, setPicked, picking, setPicking }: {
       // Arcane Charge: clear your Charge for +10 on a magic attack.
       if (r.magic && isActive(ch, 'sub:arcane-charge') && !used('Arcane Charge')) btn('ac', 'Clear your Charge · +10 damage', () => { addToDamage('Arcane Charge', 10); updateCharacter(ch.id, (c) => setActive(c, 'sub:arcane-charge', false)); });
       // Manipulate Magic: double a damage die for a Stress.
-      if (r.magic && has('manipulate-magic') && !used('Manipulate Magic')) btn('mmd', 'Double your highest die · 1 Stress (Manipulate Magic)', () => doubleDamageDie('Manipulate Magic', { stress: 1 }), { cost: { stress: 1 } });
+      if (r.magic && has('manipulate-magic') && !used('Manipulate Magic') && !ch.uses[MM_KEY]) btn('mmd', 'Double your highest die · 1 Stress (Manipulate Magic)', () => { doubleDamageDie('Manipulate Magic', { stress: 1 }); updateCharacter(ch.id, (c) => ({ ...c, uses: { ...c.uses, [MM_KEY]: 1 } })); }, { cost: { stress: 1 } });
       // Vampire Feed: tokens equal to the Hit Points the target marks.
       if (ch.transformation === 'vampire' && /Fangs/.test(r.title) && !used('Feed')) {
         for (const n of [1, 2, 3]) btn(`feed${n}`, `Feed · ${n} HP marked · 1 Stress`, () => applyFromResult('Feed', (c) => ({ ...c, uses: { ...c.uses, [FEED_KEY]: Math.min(6, (c.uses[FEED_KEY] ?? 0) + n) } }), { stress: 1 }, `Feed: +${n} token${n > 1 ? 's' : ''}.`), { cost: { stress: 1 } });

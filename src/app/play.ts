@@ -444,6 +444,8 @@ export function actionRoll(id: string, title: string, modifiers: RollModifier[],
     else { updateCharacter(id, (c) => setActive(c, key, false)); notes.push('No Hope to spend: you revert to your normal form.'); }
     ch = getCharacter(id)!;
   }
+  // A new spell or attack: once-per-attack choices (Manipulate Magic) open again.
+  if (ch.uses['roll:manipulate-magic']) { const { 'roll:manipulate-magic': _, ...uses } = ch.uses; updateCharacter(id, (c) => ({ ...c, uses })); ch = getCharacter(id)!; }
   const a = armedFor(id);
   const d = derive(ch);
   const rollArms = a.arms.filter((x) => x.roll && !x.rollDone && (!x.roll.attackOnly || o.attack) && (!x.roll.trait || x.roll.trait === o.trait));
