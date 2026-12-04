@@ -3,7 +3,7 @@ import { actionRoll, armedFor, armedText, clearArmed, showDice, toggleAdvantage,
 import { toast } from '../app/toast';
 import { updateCharacter } from '../app/store';
 import { go } from '../app/nav';
-import { ancestries, cardById, classById, communityById, rules, type TraitId } from '../data';
+import { ancestries, classById, communityById, rules, type TraitId } from '../data';
 import {
   ACTIVE, activeForm, ancestryFeatures, companionStats, trackReminders, hasCompanion, transformationOf, workingAncestryFeatures, avoidDeath, blazeOfGlory, derive, dropOut, hasBeastform, multiclassSubclass,
   mustMakeDeathMove, riskItAll, setHitPoints, splitClear, STAGES, subclassOf, TRAIT_IDS, wake,
@@ -12,10 +12,10 @@ import {
 import { TRAIT_VERBS } from '../theme/tables';
 import { FeatureCard } from '../ui/FeatureCard';
 import { CompanionPanel } from '../ui/Companion';
-import { cap, DomainIcon, Icon, ICONS, Recall, Rich, signed, Title, Track } from '../ui/kit';
+import { cap, Icon, ICONS, Rich, signed, Title, Track } from '../ui/kit';
 
-type Tab = 'class' | 'subclass' | 'heritage' | 'cards';
-const TABS: Tab[] = ['class', 'subclass', 'heritage', 'cards'];
+type Tab = 'class' | 'subclass' | 'heritage';
+const TABS: Tab[] = ['class', 'subclass', 'heritage'];
 
 export function CharacterTab({ ch }: { ch: Character }) {
   const d = derive(ch);
@@ -183,7 +183,7 @@ function FeaturesPanel({ ch }: { ch: Character }) {
     if (!s) return;
     const dx = e.clientX - s.x, dy = e.clientY - s.y;
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-      setTab(TABS[Math.max(0, Math.min(3, idx + (dx < 0 ? 1 : -1)))]);
+      setTab(TABS[Math.max(0, Math.min(TABS.length - 1, idx + (dx < 0 ? 1 : -1)))]);
     }
   };
 
@@ -258,7 +258,6 @@ function FeaturesPanel({ ch }: { ch: Character }) {
                 )}
               </>
             )}
-            {tab === 'cards' && <CardsTab ch={ch} />}
             <div className="dots" aria-hidden="true">
               {TABS.map((t) => <span key={t} className={tab === t ? 'on' : ''} />)}
             </div>
@@ -269,25 +268,6 @@ function FeaturesPanel({ ch }: { ch: Character }) {
   );
 }
 
-function CardsTab({ ch }: { ch: Character }) {
-  const loadout = ch.cards.loadout.map((id) => cardById.get(id)!).filter(Boolean);
-  return (
-    <>
-      <div className="s-row">
-        <span className="s-muted" style={{ fontSize: 15 }}>Loadout {loadout.length} / {rules.caps.loadout} · Vault {ch.cards.vault.length}</span>
-        <button className="s-btn s-press" aria-label="Manage cards in the vault" style={{ minWidth: 48, padding: '0 12px' }} onClick={() => go({ name: 'vault', id: ch.id })}>
-          <Icon d={ICONS.cog} size={20} />
-        </button>
-      </div>
-      {loadout.length === 0 && <span className="s-muted">No cards in your loadout. Open the vault to move some in.</span>}
-      {loadout.map((c) => (
-        <FeatureCard key={c.id} ch={ch} featureKey={`card:${c.id}`} name={c.name} text={c.text}
-          meta={`${cap(c.domain)} · Level ${c.level} ${cap(c.type)}`}
-          aside={<span style={{ display: 'flex', gap: 6, alignItems: 'center', flex: 'none' }}><DomainIcon domain={c.domain} /><Recall cost={c.recallCost} size={36} /></span>} />
-      ))}
-    </>
-  );
-}
 
 function ClassExtras({ ch }: { ch: Character }) {
   const cls = classById.get(ch.classId)!;
