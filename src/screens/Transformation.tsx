@@ -21,7 +21,7 @@ export function TransformationPicker({ id }: { id: string }) {
         {transformations.map((t) => {
           const on = ch.transformation === t.id;
           return (
-            <article key={t.id} className={`feat ${on ? 's-armed' : ''}`}>
+            <article key={t.id} className={`feat ${on ? 'tf-yours' : ''}`}>
               <div className="s-row"><span className="s-feat-name">{t.name}</span>{on && <span className="s-label">Yours</span>}</div>
               <span className="s-muted" style={{ fontSize: 14, lineHeight: 1.4 }}>{t.description.split('\n\n')[0]}</span>
               {t.features.map((f) => (

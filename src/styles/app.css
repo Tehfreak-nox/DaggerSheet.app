@@ -301,3 +301,5 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .strip-item.feature-attack .s-mini { min-height: 40px; flex: none; }
 .followup-note { display: flex; flex-direction: column; gap: 4px; }
 .followup-note .s-muted { font-size: 12px; text-align: center; }
+/* The transformation you have: marked with the accent line, same colours as the rest (light and dark). */
+.feat.tf-yours { background: var(--fill); border-left: 4px solid var(--accent-line); border-radius: 10px; padding: 12px; }
