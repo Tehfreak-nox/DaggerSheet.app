@@ -110,19 +110,24 @@ export function LevelUp({ id }: { id: string }) {
   );
 }
 
+const PRONOUNS = ['he/him', 'she/her', 'they/them'];
+
 /** Level 1: what was chosen at creation (traits, the two starting Experiences, level 1 cards). */
 function StartForm({ ch, onSave }: { ch: Character; onSave: (c: Character) => void }) {
   const start = startingCards(ch);
+  const [name, setName] = useState(ch.name);
+  const [pronouns, setPronouns] = useState(ch.pronouns);
+  const [otherPro, setOtherPro] = useState(!!ch.pronouns && !PRONOUNS.includes(ch.pronouns));
   const [traits, setTraits] = useState({ ...ch.traits });
   const [held, setHeld] = useState<TraitId | null>(null);
   const [exp, setExp] = useState<[string, string]>([ch.experiences[0]?.name ?? '', ch.experiences[1]?.name ?? '']);
   const [cards, setCards] = useState<string[]>(start ?? []);
   const [slot, setSlot] = useState<number | null>(null);
-  const choices = { traits, experiences: exp, cards: start ? cards : undefined };
+  const choices = { name, pronouns, traits, experiences: exp, cards: start ? cards : undefined };
   const problems = startProblems(ch, choices);
   const later = [...ch.cards.loadout, ...ch.cards.vault].filter((x) => !(start ?? []).includes(x));
   const sim: Character = { ...ch, multiclass: undefined, cards: { loadout: later, vault: [] } };
-  const changed = JSON.stringify(traits) !== JSON.stringify(ch.traits) || exp.some((e, i) => e !== ch.experiences[i]?.name) || (!!start && cards.join() !== start.join());
+  const changed = name !== ch.name || pronouns !== ch.pronouns || JSON.stringify(traits) !== JSON.stringify(ch.traits) || exp.some((e, i) => e !== ch.experiences[i]?.name) || (!!start && cards.join() !== start.join());
   const tap = (t: TraitId) => {
     if (!held) return setHeld(t);
     if (held !== t) setTraits({ ...traits, [held]: traits[t], [t]: traits[held] });
@@ -131,6 +136,19 @@ function StartForm({ ch, onSave }: { ch: Character; onSave: (c: Character) => vo
   return (
     <>
       <span className="s-feat-text" style={{ fontSize: 15 }}>What you chose when you made {ch.name}. Later levels keep their choices.</span>
+      <section className="stack-6">
+        <span className="s-label">Name</span>
+        <input className="s-field" aria-label="Name" value={name} autoComplete="off" onChange={(e) => setName(e.target.value)} />
+        <div className="seg-choice" role="group" aria-label="Pronouns">
+          {PRONOUNS.map((p) => (
+            <button key={p} className={`s-mini ${pronouns === p && !otherPro ? 'solid' : ''}`} aria-pressed={pronouns === p && !otherPro}
+              onClick={() => { setOtherPro(false); setPronouns(pronouns === p && !otherPro ? '' : p); }}>{p}</button>
+          ))}
+          <button className={`s-mini ${otherPro ? 'solid' : ''}`} aria-pressed={otherPro}
+            onClick={() => { setOtherPro(!otherPro); setPronouns(''); }}>Other</button>
+        </div>
+        {otherPro && <input className="s-field" aria-label="Your pronouns" placeholder="e.g. xe/xem" value={pronouns} autoComplete="off" onChange={(e) => setPronouns(e.target.value)} />}
+      </section>
       <section className="stack-6">
         <span className="s-label">Traits</span>
         <span className="s-muted" style={{ fontSize: 13 }}>Tap two traits to swap them.</span>

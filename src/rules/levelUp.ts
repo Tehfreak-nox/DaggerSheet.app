@@ -405,6 +405,8 @@ export function startingCards(ch: Character): string[] | null {
 }
 
 export interface StartChoices {
+  name?: string;
+  pronouns?: string;
   traits: Record<TraitId, number>;
   /** New names for the two Experiences taken at creation. */
   experiences: [string, string];
@@ -414,6 +416,7 @@ export interface StartChoices {
 
 export function startProblems(ch: Character, s: StartChoices): string[] {
   const p: string[] = [];
+  if (s.name !== undefined && !s.name.trim()) p.push('Name is required.');
   const mods = TRAIT_IDS.map((t) => s.traits[t]).sort((a, b) => a - b);
   if (mods.join() !== [...rules.creation.traitModifiers].sort((a, b) => a - b).join()) p.push(`Traits must use ${rules.creation.traitModifiers.join(', ')} once each.`);
   const names = s.experiences.map((e) => e.trim());
@@ -448,7 +451,7 @@ export function editStart(ch: Character, s: StartChoices): Character {
   const cards = (c: Character['cards']) => ({ loadout: swap(c.loadout), vault: swap(c.vault) });
   const exps = (e: Experience[]) => e.map((x, i) => (i < 2 ? { ...x, name: s.experiences[i].trim() } : x));
   const snaps = Object.fromEntries(Object.entries(ch.levelSnapshots ?? {}).map(([k, v]) => [k, { ...v, cards: cards(v.cards), experiences: exps(v.experiences) }]));
-  const c: Character = { ...ch, traits: { ...s.traits }, experiences: exps(ch.experiences), cards: cards(ch.cards), levelSnapshots: snaps };
+  const c: Character = { ...ch, name: s.name?.trim() || ch.name, pronouns: s.pronouns?.trim() ?? ch.pronouns, traits: { ...s.traits }, experiences: exps(ch.experiences), cards: cards(ch.cards), levelSnapshots: snaps };
   derive(c);
   return c;
 }
