@@ -3,7 +3,8 @@ import {
   cardById, classById, domainCards, rules, type Advancement, type DomainCard, type TraitId,
 } from '../data';
 import { accessibleDomains, derive, hasFeature, ownedCards, STAGES, tierOf } from './derive';
-import type { AdvancementChoice, AdvancementMark, Character, CompanionPick, LevelSnapshot, PermanentPicks, SubclassStage } from './model';
+import { startingCardCount } from './create';
+import { TRAIT_IDS, type AdvancementChoice, type AdvancementMark, type Character, type CompanionPick, type Experience, type LevelSnapshot, type PermanentPicks, type SubclassStage } from './model';
 
 export interface LevelUpChoices {
   /** Tier achievement at levels 2, 5 and 8: a new Experience at +2. */
@@ -395,4 +396,59 @@ export function editLevel(ch: Character, level: number, choices: LevelUpChoices)
   const d = derive(out);
   out = { ...out, hp: Math.min(out.hp, d.hitPoints), stress: Math.min(out.stress, d.stressSlots), hope: Math.min(out.hope, d.hopeSlots) };
   return { character: out, stoppedAt };
+}
+
+/** The domain cards taken at creation, or null when they can't be told apart (an old level-up with no history). */
+export function startingCards(ch: Character): string[] | null {
+  const c = ch.level === 1 ? ch.cards : ch.levelSnapshots?.[2]?.cards;
+  return c ? [...c.loadout, ...c.vault] : null;
+}
+
+export interface StartChoices {
+  traits: Record<TraitId, number>;
+  /** New names for the two Experiences taken at creation. */
+  experiences: [string, string];
+  /** Level 1 cards; leave out to keep them. */
+  cards?: string[];
+}
+
+export function startProblems(ch: Character, s: StartChoices): string[] {
+  const p: string[] = [];
+  const mods = TRAIT_IDS.map((t) => s.traits[t]).sort((a, b) => a - b);
+  if (mods.join() !== [...rules.creation.traitModifiers].sort((a, b) => a - b).join()) p.push(`Traits must use ${rules.creation.traitModifiers.join(', ')} once each.`);
+  const names = s.experiences.map((e) => e.trim());
+  if (names.some((n) => !n)) p.push('Name both Experiences.');
+  else if (names[0].toLowerCase() === names[1].toLowerCase()) p.push('The two Experiences must be different.');
+  if (s.cards) {
+    const old = startingCards(ch) ?? [];
+    const n = startingCardCount(ch.classId, ch.subclassId);
+    const domains: string[] = classById.get(ch.classId)?.domains ?? [];
+    const later = new Set([...ch.cards.loadout, ...ch.cards.vault].filter((x) => !old.includes(x)));
+    if (s.cards.length !== n || new Set(s.cards).size !== n) p.push(`Choose ${n} different level 1 cards.`);
+    for (const id of s.cards) {
+      const c = cardById.get(id);
+      if (!c || c.level > 1 || !domains.includes(c.domain)) p.push(`${c?.name ?? id} isn’t a level 1 card of your class’s domains.`);
+      else if (later.has(id)) p.push(`You took ${c.name} at a later level.`);
+    }
+  }
+  return p;
+}
+
+/**
+ * Change what was chosen at creation (traits, the two starting Experiences' names, level 1 cards).
+ * Later levels keep their choices; history snapshots are updated so editing a later level keeps these changes.
+ */
+export function editStart(ch: Character, s: StartChoices): Character {
+  const problems = startProblems(ch, s);
+  if (problems.length) throw new Error(problems.join(' '));
+  const old = startingCards(ch) ?? [];
+  const out = s.cards ? old.filter((x) => !s.cards!.includes(x)) : [];
+  const inn = s.cards ? s.cards.filter((x) => !old.includes(x)) : [];
+  const swap = (ids: string[]) => ids.map((x) => (out.includes(x) ? inn[out.indexOf(x)] : x));
+  const cards = (c: Character['cards']) => ({ loadout: swap(c.loadout), vault: swap(c.vault) });
+  const exps = (e: Experience[]) => e.map((x, i) => (i < 2 ? { ...x, name: s.experiences[i].trim() } : x));
+  const snaps = Object.fromEntries(Object.entries(ch.levelSnapshots ?? {}).map(([k, v]) => [k, { ...v, cards: cards(v.cards), experiences: exps(v.experiences) }]));
+  const c: Character = { ...ch, traits: { ...s.traits }, experiences: exps(ch.experiences), cards: cards(ch.cards), levelSnapshots: snaps };
+  derive(c);
+  return c;
 }

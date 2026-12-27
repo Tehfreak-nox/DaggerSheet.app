@@ -2,10 +2,10 @@ import { Fragment, useMemo, useState } from 'react';
 import { back } from '../app/nav';
 import { saveCharacter, useStore } from '../app/store';
 import { toast } from '../app/toast';
-import { classById, classes, type Advancement, type DomainId, type TraitId } from '../data';
+import { cardById, classById, classes, type Advancement, type DomainId, type TraitId } from '../data';
 import {
   companionPicks, hasCompanion, trainingAllowed, type CompanionPick,
-  achievementAt, baseForLevel, editLevel, undoLevelUp, advancementById, comboDieSize, advancementCapped, advancementsFor, applyLevelUp, derive, extraCardsFor, legalCards, levelUpProblems, slotFor, STAGES, subclassOf, tierOf, TRAIT_IDS,
+  achievementAt, baseForLevel, editLevel, editStart, startingCards, startProblems, undoLevelUp, advancementById, comboDieSize, advancementCapped, advancementsFor, applyLevelUp, derive, extraCardsFor, legalCards, levelUpProblems, slotFor, STAGES, subclassOf, tierOf, TRAIT_IDS,
   type AdvancementChoice, type AdvancementMark, type Character, type LevelUpChoices,
 } from '../rules';
 import { themeAttrs } from '../ui/Header';
@@ -60,7 +60,7 @@ export function LevelUp({ id }: { id: string }) {
   const [tab, setTab] = useState<number>(next ?? ch?.level ?? 2);
   const [done, setDone] = useState<{ before: Character; after: Character } | null>(null);
   if (!ch) return null;
-  const tabs = [...Array.from({ length: Math.max(0, ch.level - 1) }, (_, i) => i + 2), ...(next ? [next] : [])];
+  const tabs = [...Array.from({ length: ch.level }, (_, i) => i + 1), ...(next ? [next] : [])];
   const base = tab === next ? ch : baseForLevel(ch, tab);
   const initial = tab === next ? undefined : ch.levelSnapshots?.[tab]?.choices;
 
@@ -76,7 +76,9 @@ export function LevelUp({ id }: { id: string }) {
             ))}
           </div>
         )}
-        {!base || (tab !== next && !initial) ? (
+        {tab === 1 ? (
+          <StartForm key={ch.level} ch={ch} onSave={(c) => { saveCharacter(c); toast('Level 1 saved.'); }} />
+        ) : !base || (tab !== next && !initial) ? (
           <section className="stack-8">
             <span className="s-feat-text" style={{ fontSize: 15 }}>Level {tab} was chosen before the app kept a history of level-ups, so its choices can’t be opened here.</span>
             <button className="s-btn s-press" onClick={() => {
@@ -107,6 +109,68 @@ export function LevelUp({ id }: { id: string }) {
     </div>
   );
 }
+
+/** Level 1: what was chosen at creation (traits, the two starting Experiences, level 1 cards). */
+function StartForm({ ch, onSave }: { ch: Character; onSave: (c: Character) => void }) {
+  const start = startingCards(ch);
+  const [traits, setTraits] = useState({ ...ch.traits });
+  const [held, setHeld] = useState<TraitId | null>(null);
+  const [exp, setExp] = useState<[string, string]>([ch.experiences[0]?.name ?? '', ch.experiences[1]?.name ?? '']);
+  const [cards, setCards] = useState<string[]>(start ?? []);
+  const [slot, setSlot] = useState<number | null>(null);
+  const choices = { traits, experiences: exp, cards: start ? cards : undefined };
+  const problems = startProblems(ch, choices);
+  const later = [...ch.cards.loadout, ...ch.cards.vault].filter((x) => !(start ?? []).includes(x));
+  const sim: Character = { ...ch, multiclass: undefined, cards: { loadout: later, vault: [] } };
+  const changed = JSON.stringify(traits) !== JSON.stringify(ch.traits) || exp.some((e, i) => e !== ch.experiences[i]?.name) || (!!start && cards.join() !== start.join());
+  const tap = (t: TraitId) => {
+    if (!held) return setHeld(t);
+    if (held !== t) setTraits({ ...traits, [held]: traits[t], [t]: traits[held] });
+    setHeld(null);
+  };
+  return (
+    <>
+      <span className="s-feat-text" style={{ fontSize: 15 }}>What you chose when you made {ch.name}. Later levels keep their choices.</span>
+      <section className="stack-6">
+        <span className="s-label">Traits</span>
+        <span className="s-muted" style={{ fontSize: 13 }}>Tap two traits to swap them.</span>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          {TRAIT_IDS.map((t) => (
+            <button key={t} className={`s-mini ${held === t ? 'solid' : ''}`} aria-pressed={held === t} onClick={() => tap(t)}>{cap(t)} {signed(traits[t])}</button>
+          ))}
+        </div>
+      </section>
+      <section className="stack-6">
+        <span className="s-label">Experiences</span>
+        {[0, 1].map((i) => (
+          <input key={i} className="s-field" aria-label={i ? 'Second Experience' : 'First Experience'} value={exp[i]} autoComplete="off"
+            onChange={(e) => { const x = [...exp] as [string, string]; x[i] = e.target.value; setExp(x); }} />
+        ))}
+      </section>
+      {start && (
+        <section className="stack-6">
+          <span className="s-label">Domain cards</span>
+          <span className="s-muted" style={{ fontSize: 13 }}>Tap a card to change it.</span>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {cards.map((id, i) => (
+              <button key={i} className={`s-mini ${slot === i ? 'solid' : ''}`} style={{ textTransform: 'none', letterSpacing: 0 }}
+                onClick={() => setSlot(slot === i ? null : i)}>{cardName(id)}</button>
+            ))}
+          </div>
+          {slot !== null && (
+            <CardList key={slot} ch={sim} level={1} value={cards[slot]} exclude={cards.filter((_, j) => j !== slot)}
+              onPick={(id) => { if (id) { setCards(cards.map((x, j) => (j === slot ? id : x))); setSlot(null); } }} />
+          )}
+        </section>
+      )}
+      {problems.length > 0 && <p className="callout" role="status">{problems[0]}</p>}
+      <button className="s-btn solid s-press" style={{ minHeight: 52 }} disabled={problems.length > 0 || !changed}
+        onClick={() => onSave(editStart(ch, choices))}>Save level 1</button>
+    </>
+  );
+}
+
+const cardName = (id: string) => cardById.get(id)?.name ?? id;
 
 function LevelSummary({ before, after }: { before: Character; after: Character }) {
   const d = derive(before);

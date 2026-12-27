@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { ancestries, classes, communities, loot, lootById, transformations } from '../data';
 import {
-  ACTIVE, ITEM_USE, guideTraits, hasFeature, baseForLevel, characterProblems, editLevel, undoLevelUp, dualityRoll, availableAdvancements, comboDieSize, trackReminders, companionStats, newCompanion, trainingAllowed, type CompanionPick, activeCtx, applyLevelUp, attackProfile, damageRoll, moveLimit, controlsFor, createCharacter, creationProblems, customControls, derive, endScene,
+  ACTIVE, ITEM_USE, guideTraits, hasFeature, baseForLevel, characterProblems, editLevel, editStart, startingCards, startProblems, legalCards, undoLevelUp, dualityRoll, availableAdvancements, comboDieSize, trackReminders, companionStats, newCompanion, trainingAllowed, type CompanionPick, activeCtx, applyLevelUp, attackProfile, damageRoll, moveLimit, controlsFor, createCharacter, creationProblems, customControls, derive, endScene,
   inEffect, isActive, newSession, rest, seededRng, setActive, starving, type Character, type Control, type Rng,
 } from './index';
 import { guideInput, pick, randomLevelUp } from './simulate';
@@ -509,4 +509,29 @@ describe('break-it sweep: every class, subclass and transformation, levels 1–1
     expect(failures.slice(0, 30)).toEqual([]);
     expect(runs).toBeGreaterThan(7000);
   }, 600_000);
+});
+
+describe('level 1 can be changed after levelling', () => {
+  it('rename the starting Experiences, swap traits and a starting card; later levels keep their choices', () => {
+    const ch = make('rogue', 'syndicate', { level: 4, seed: 3 });
+    const start = startingCards(ch)!;
+    expect(start.length).toBe(2);
+    const later = [...ch.cards.loadout, ...ch.cards.vault].filter((x) => !start.includes(x));
+    const swapIn = legalCards({ ...ch, multiclass: undefined, cards: { loadout: later, vault: [] } }, 1, start).find((c) => c.level === 1)!.id;
+    expect(startProblems(ch, { traits: ch.traits, experiences: [ch.experiences[0].name, ch.experiences[0].name], cards: start })).not.toEqual([]);
+    if (later.length) expect(startProblems(ch, { traits: ch.traits, experiences: ['A', 'B'], cards: [start[0], later[0]] }).length).toBeGreaterThan(0);
+    const t = { ...ch.traits, agility: ch.traits.strength, strength: ch.traits.agility };
+    const c = editStart(ch, { traits: t, experiences: ['Raised by Thieves', 'Street Smart'], cards: [start[0], swapIn] });
+    expect(c.traits).toEqual(t);
+    expect(c.experiences.map((e) => e.name).slice(0, 2)).toEqual(['Raised by Thieves', 'Street Smart']);
+    expect(c.experiences.length).toBe(ch.experiences.length);
+    expect([...c.cards.loadout, ...c.cards.vault]).toContain(swapIn);
+    expect([...c.cards.loadout, ...c.cards.vault]).not.toContain(start[1]);
+    expect(c.advancements).toEqual(ch.advancements);
+    expect(characterProblems(c)).toEqual([]);
+    // Editing level 3 afterwards keeps the level 1 changes.
+    const r = editLevel(c, 3, c.levelSnapshots![3].choices!);
+    expect(r.character.experiences[1].name).toBe('Street Smart');
+    expect([...r.character.cards.loadout, ...r.character.cards.vault]).toContain(swapIn);
+  });
 });
